@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fiszki 5000</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --text: #f5f5f5;
+      --muted: #9e9e9e;
+      --accent: #3b82f6;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --border: #2c2c2c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 20px;
+    }
+    .container { width: 100%; max-width: 440px; text-align: center; }
+
+    /* Menu trybu nauki */
+    .mode-menu {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--card); padding: 6px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .mode-btn {
+      background: transparent; color: var(--muted); padding: 9px 6px;
+      border-radius: 10px; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; border: none; transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--accent); color: #fff;
+    }
+
+    /* Pasek statystyk */
+    .stats {
+      display: flex; justify-content: space-between; font-size: 0.85rem;
+      color: var(--muted); margin-bottom: 14px; padding: 0 4px;
+    }
+
+    /* Fiszka */
+    .card {
+      background: var(--card); border-radius: 18px; padding: 36px 24px;
+      min-height: 245px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4); transition: transform 0.15s ease;
+      user-select: none; border: 1px solid var(--border);
+    }
+    .card:active { transform: scale(0.98); }
+    .direction-tag {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .word-front { font-size: 1.9rem; font-weight: 700; margin-bottom: 10px; line-height: 1.25; }
+    .word-back { font-size: 1.3rem; color: var(--accent); margin-top: 10px; display: none; line-height: 1.3; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 18px; }
+    .level-badge {
+      font-size: 0.75rem; background: #2a2a2a; padding: 4px 10px;
+      border-radius: 12px; color: var(--muted); margin-bottom: 14px;
+    }
+
+    /* Przyciski */
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    button.action-btn {
+      border: none; border-radius: 12px; padding: 16px; font-size: 1rem;
+      font-weight: 600; cursor: pointer; color: white; transition: opacity 0.2s;
+    }
+    button.action-btn:active { opacity: 0.8; }
+    .btn-bad { background: var(--bad); }
+    .btn-good { background: var(--good); }
+    .btn-full { grid-column: span 2; background: var(--accent); }
+
+    /* Ekran ładowania / błędu */
+    .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
+    .status-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    input[type="file"] { margin-top: 12px; color: var(--muted); }
+    .footer-tools { margin-top: 26px; font-size: 0.8rem; }
+    .footer-tools button {
+      background: transparent; color: var(--muted); text-decoration: underline;
+      padding: 6px; font-size: 0.8rem; font-weight: normal; border: none; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Ekran ładowania / awaryjnego wyboru pliku -->
+  <div id="loading-screen" class="status-box">
+    <h3 id="loading-title">Wczytywanie 5000words.txt...</h3>
+    <p id="loading-msg" style="display:none;"></p>
+    <div id="fallback-upload" style="display:none;">
+      <input type="file" id="file-input" accept=".txt">
+    </div>
+  </div>
+
+  <!-- Ekran nauki -->
+  <div id="study-screen" style="display:none;">
+    <!-- Menu wyboru trybu -->
+    <div class="mode-menu" role="tablist" aria-label="Tryb wyświetlania słówek">
+      <button class="mode-btn active" id="mode-smart" onclick="setMode('smart')">Inteligentny</button>
+      <button class="mode-btn" id="mode-en-pl" onclick="setMode('en-pl')">EN → PL</button>
+      <button class="mode-btn" id="mode-pl-en" onclick="setMode('pl-en')">PL → EN</button>
+    </div>
+
+    <div class="stats">
+      <span id="stat-active">W puli: 0</span>
+      <span id="stat-mastered">Opanowane: 0 / 0</span>
+    </div>
+
+    <div class="card" id="flashcard" onclick="revealTranslation()">
+      <div class="level-badge" id="card-level">Poziom: 0/7</div>
+      <div class="direction-tag" id="direction-tag">Angielski → Polski</div>
+      <div class="word-front" id="word-front">...</div>
+      <div class="word-back" id="word-back">...</div>
+      <div class="hint" id="card-hint">Dotknij kartę, aby odkryć tłumaczenie</div>
+    </div>
+
+    <div class="controls" id="controls-reveal">
+      <button class="action-btn btn-full" onclick="revealTranslation()">Pokaż tłumaczenie</button>
+    </div>
+
+    <div class="controls" id="controls-answer" style="display:none;">
+      <button class="action-btn btn-bad" onclick="answer(false)">Jeszcze nie umiem</button>
+      <button class="action-btn btn-good" onclick="answer(true)">Umiem!</button>
+    </div>
+
+    <div class="footer-tools">
+      <button onclick="resetProgress()">Resetuj postępy i przeładuj bazę</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WORDS_FILE = '5000words.txt';
+  const ACTIVE_POOL_SIZE = 15; // Ile słówek naraz jest w aktywnej rotacji
+  const MASTERY_LEVEL = 7;     // Maksymalny poziom opanowania (0..7)
+  const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
+
+  let words = [];
+  let studyMode = 'smart'; // 'smart' | 'en-pl' | 'pl-en'
+  let currentIndex = -1;
+  let currentReverse = false;
+  let isRevealed = false;
+
+  window.onload = async () => {
+    const savedMode = localStorage.getItem('fiszki_mode');
+    if (savedMode && ['smart', 'en-pl', 'pl-en'].includes(savedMode)) {
+      studyMode = savedMode;
+    }
+    updateModeButtons();
+
+    const saved = localStorage.getItem('fiszki_db');
+    if (saved) {
+      words = JSON.parse(saved);
+      words.forEach(w => {
+        if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
+      });
+      showStudyScreen();
+      return;
+    }
+
+    // Automatyczne pobranie pliku 5000words.txt
+    try {
+      const response = await fetch(WORDS_FILE);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      initFromText(text);
+    } catch (err) {
+      document.getElementById('loading-title').innerText = 'Nie udało się pobrać 5000words.txt automatycznie';
+      const msg = document.getElementById('loading-msg');
+      msg.style.display = 'block';
+      msg.innerHTML = 'Jeśli otwierasz plik bezpośrednio z dysku (<code>file://</code>), przeglądarka blokuje automatyczne wczytywanie plików. Uruchom przez lokalny serwer / hosting albo wskaż plik ręcznie poniżej:';
+      document.getElementById('fallback-upload').style.display = 'block';
+    }
+  };
+
+  function initFromText(text) {
+    const lines = text.split(/\r?\n/);
+    words = [];
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      const commaIndex = trimmed.indexOf(',');
+      if (commaIndex > -1) {
+        const en = trimmed.substring(0, commaIndex).trim();
+        const pl = trimmed.substring(commaIndex + 1).trim();
+        if (en && pl) {
+          words.push({ en, pl, level: 0, active: false });
+        }
+      }
+    });
+
+    if (words.length === 0) {
+      alert('Plik 5000words.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie).');
+      return;
+    }
+
+    fillActivePool();
+    saveData();
+    showStudyScreen();
+  }
+
+  // Awaryjne ręczne wskazanie pliku (gdy otwierane bez serwera HTTP)
+  document.getElementById('file-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => initFromText(event.target.result);
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  function setMode(mode) {
+    studyMode = mode;
+    localStorage.setItem('fiszki_mode', mode);
+    updateModeButtons();
+
+    // Natychmiastowe przeliczenie kierunku dla aktualnie wyświetlanej karty
+    if (words.length > 0 && currentIndex !== -1) {
+      currentReverse = shouldShowPolishFirst(words[currentIndex].level);
+      renderCard();
+    }
+  }
+
+  function updateModeButtons() {
+    document.getElementById('mode-smart').classList.toggle('active', studyMode === 'smart');
+    document.getElementById('mode-en-pl').classList.toggle('active', studyMode === 'en-pl');
+    document.getElementById('mode-pl-en').classList.toggle('active', studyMode === 'pl-en');
+  }
+
+  function fillActivePool() {
+    let activeCount = words.filter(w => w.active && w.level < MASTERY_LEVEL).length;
+    for (let i = 0; i < words.length && activeCount < ACTIVE_POOL_SIZE; i++) {
+      if (!words[i].active && words[i].level < MASTERY_LEVEL) {
+        words[i].active = true;
+        activeCount++;
+      }
+    }
+  }
+
+  function shouldShowPolishFirst(level) {
+    if (studyMode === 'pl-en') return true;
+    if (studyMode === 'en-pl') return false;
+    if (level >= REVERSE_FROM_LEVEL) {
+      return Math.random() < 0.5;
+    }
+    return false;
+  }
+
+  function pickNextWord() {
+    fillActivePool();
+    const activeWords = words
+      .map((w, index) => ({ ...w, originalIndex: index }))
+      .filter(w => w.active && w.level < MASTERY_LEVEL);
+
+    if (activeWords.length === 0) {
+      document.getElementById('direction-tag').innerText = '';
+      document.getElementById('word-front').innerText = "Gratulacje!";
+      document.getElementById('word-back').innerText = "Opanowałeś wszystkie słówka z listy.";
+      document.getElementById('word-back').style.display = 'block';
+      document.getElementById('controls-reveal').style.display = 'none';
+      document.getElementById('controls-answer').style.display = 'none';
+      return;
+    }
+
+    let weightedPool = [];
+    activeWords.forEach(w => {
+      if (activeWords.length > 1 && w.originalIndex === currentIndex) return;
+
+      const weight = (MASTERY_LEVEL - w.level) + 1;
+      for (let i = 0; i < weight; i++) {
+        weightedPool.push(w.originalIndex);
+      }
+    });
+
+    currentIndex = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+    currentReverse = shouldShowPolishFirst(words[currentIndex].level);
+    renderCard();
+  }
+
+  function renderCard() {
+    const word = words[currentIndex];
+    isRevealed = false;
+
+    const frontText = currentReverse ? word.pl : word.en;
+    const backText = currentReverse ? word.en : word.pl;
+    const dirLabel = currentReverse ? 'Polski → Angielski' : 'Angielski → Polski';
+
+    document.getElementById('card-level').innerText = `Poziom znajomości: ${word.level}/${MASTERY_LEVEL}`;
+    document.getElementById('direction-tag').innerText = dirLabel;
+    document.getElementById('word-front').innerText = frontText;
+    document.getElementById('word-back').innerText = backText;
+    document.getElementById('word-back').style.display = 'none';
+    document.getElementById('card-hint').style.display = 'block';
+
+    document.getElementById('controls-reveal').style.display = 'grid';
+    document.getElementById('controls-answer').style.display = 'none';
+    updateStats();
+  }
+
+  function revealTranslation() {
+    if (isRevealed) return;
+    isRevealed = true;
+    document.getElementById('word-back').style.display = 'block';
+    document.getElementById('card-hint').style.display = 'none';
+    document.getElementById('controls-reveal').style.display = 'none';
+    document.getElementById('controls-answer').style.display = 'grid';
+  }
+
+  function answer(knewIt) {
+    const word = words[currentIndex];
+    if (knewIt) {
+      word.level++;
+      if (word.level >= MASTERY_LEVEL) {
+        word.active = false;
+      }
+    } else {
+      word.level = Math.max(0, word.level - 1);
+    }
+    saveData();
+    pickNextWord();
+  }
+
+  function updateStats() {
+    const activeCount = words.filter(w => w.active && w.level < MASTERY_LEVEL).length;
+    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    document.getElementById('stat-active').innerText = `W puli: ${activeCount} słów`;
+    document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${words.length}`;
+  }
+
+  function saveData() {
+    localStorage.setItem('fiszki_db', JSON.stringify(words));
+  }
+
+  function showStudyScreen() {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('study-screen').style.display = 'block';
+    pickNextWord();
+  }
+
+  function resetProgress() {
+    if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 5000words.txt od nowa?')) {
+      localStorage.removeItem('fiszki_db');
+      location.reload();
+    }
+  }
+</script>
+</body>
+</html>
