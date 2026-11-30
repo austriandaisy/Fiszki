@@ -24,7 +24,6 @@
       width: 100%;
       min-height: 100dvh;
       overflow-x: hidden;
-      overscroll-behavior-y: none;
       overscroll-behavior-x: none;
       background: var(--bg);
       color: var(--text);
@@ -92,8 +91,10 @@
       display: flex; justify-content: space-between; font-size: 0.82rem;
       color: var(--muted); margin-bottom: 10px; padding: 0 4px; flex-shrink: 0;
     }
-    .stats span {
-      color: var(--muted);
+    .stats span, .stats span a {
+      color: var(--muted) !important;
+      text-decoration: none !important;
+      pointer-events: none;
     }
 
     /* Kontener fiszki */
@@ -127,7 +128,7 @@
       pointer-events: none;
     }
 
-    /* Etykiety akcji podczas przesuwania */
+    /* Etykiety akcji podczas przesuwania i klikania przycisków */
     .swipe-badge {
       position: absolute;
       top: 14px;
@@ -141,7 +142,7 @@
       pointer-events: none;
       border: 2px solid currentColor;
       z-index: 5;
-      transition: opacity 0.12s ease;
+      transition: opacity 0.14s ease;
     }
     .swipe-badge.good {
       left: 14px;
@@ -271,9 +272,9 @@
     </div>
 
     <div class="controls-3" id="controls-answer">
-      <button class="action-btn btn-bad" onclick="answer('bad')">Nie umiem</button>
-      <button class="action-btn btn-almost" onclick="answer('almost')">Prawie umiem</button>
-      <button class="action-btn btn-good" onclick="answer('good')">Umiem</button>
+      <button class="action-btn btn-bad" onclick="submitChoiceWithEffect('bad')">Nie umiem</button>
+      <button class="action-btn btn-almost" onclick="submitChoiceWithEffect('almost')">Prawie umiem</button>
+      <button class="action-btn btn-good" onclick="submitChoiceWithEffect('good')">Umiem</button>
     </div>
 
     <div class="footer-tools">
@@ -294,6 +295,7 @@
   let currentReverse = false;
   let isRevealed = false;
   let isAnimatingOut = false;
+  let triggerCardThrow = null;
 
   window.onload = async () => {
     setupCardGestures();
@@ -332,6 +334,47 @@
     }
   };
 
+  function applyChoiceGlow(choice, strength = 1) {
+    const card = document.getElementById('flashcard');
+    const badgeGood = document.getElementById('badge-good');
+    const badgeBad = document.getElementById('badge-bad');
+    const badgeAlmost = document.getElementById('badge-almost');
+
+    badgeGood.style.opacity = '0';
+    badgeBad.style.opacity = '0';
+    badgeAlmost.style.opacity = '0';
+
+    if (choice === 'almost') {
+      card.style.borderColor = `rgba(245, 158, 11, ${0.35 + strength * 0.65})`;
+      card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(245, 158, 11, ${0.25 + strength * 0.45})`;
+      badgeAlmost.style.opacity = String(strength);
+    } else if (choice === 'good') {
+      card.style.borderColor = `rgba(34, 197, 94, ${0.35 + strength * 0.65})`;
+      card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(34, 197, 94, ${0.25 + strength * 0.45})`;
+      badgeGood.style.opacity = String(strength);
+    } else if (choice === 'bad') {
+      card.style.borderColor = `rgba(239, 68, 68, ${0.35 + strength * 0.65})`;
+      card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(239, 68, 68, ${0.25 + strength * 0.45})`;
+      badgeBad.style.opacity = String(strength);
+    } else {
+      card.style.borderColor = 'var(--border)';
+      card.style.boxShadow = '0 10px 25px rgba(0,0,0,0.4)';
+    }
+  }
+
+  function submitChoiceWithEffect(choice) {
+    if (currentIndex === -1 || isAnimatingOut || !triggerCardThrow) return;
+    applyChoiceGlow(choice, 1);
+
+    if (choice === 'good') {
+      triggerCardThrow('good', 340, 12, 14, 0, 0);
+    } else if (choice === 'almost') {
+      triggerCardThrow('almost', 0, -240, 0, 0, 0);
+    } else {
+      triggerCardThrow('bad', -340, 12, -14, 0, 0);
+    }
+  }
+
   function setupCardGestures() {
     const card = document.getElementById('flashcard');
     const badgeGood = document.getElementById('badge-good');
@@ -359,15 +402,12 @@
     }
 
     function detectGesture() {
-      // Przesunięcie w górę: wyraźny ruch w górę (dy < -22) dominujący nad poziomym
       if (dy < -22 && Math.abs(dy) > Math.abs(dx) * 1.05) {
         return 'almost';
       }
-      // Przesunięcie w prawo: dopuszcza lekki ruch w górę lub w dół
       if (dx > 20 && Math.abs(dx) >= Math.abs(dy) * 0.55) {
         return 'good';
       }
-      // Przesunięcie w lewo: dopuszcza lekki ruch w górę lub w dół
       if (dx < -20 && Math.abs(dx) >= Math.abs(dy) * 0.55) {
         return 'bad';
       }
@@ -403,68 +443,24 @@
       const rotate = Math.max(-16, Math.min(16, dx * 0.04));
       card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotate}deg)`;
 
-      badgeGood.style.opacity = '0';
-      badgeBad.style.opacity = '0';
-      badgeAlmost.style.opacity = '0';
-
       const dir = detectGesture();
       if (dir === 'almost') {
-        const strength = Math.min(1, Math.abs(dy) / SWIPE_THRESHOLD);
-        card.style.borderColor = `rgba(245, 158, 11, ${0.35 + strength * 0.65})`;
-        card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(245, 158, 11, ${0.25 + strength * 0.45})`;
-        badgeAlmost.style.opacity = String(strength);
+        applyChoiceGlow('almost', Math.min(1, Math.abs(dy) / SWIPE_THRESHOLD));
       } else if (dir === 'good') {
-        const strength = Math.min(1, dx / SWIPE_THRESHOLD);
-        card.style.borderColor = `rgba(34, 197, 94, ${0.35 + strength * 0.65})`;
-        card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(34, 197, 94, ${0.25 + strength * 0.45})`;
-        badgeGood.style.opacity = String(strength);
+        applyChoiceGlow('good', Math.min(1, dx / SWIPE_THRESHOLD));
       } else if (dir === 'bad') {
-        const strength = Math.min(1, Math.abs(dx) / SWIPE_THRESHOLD);
-        card.style.borderColor = `rgba(239, 68, 68, ${0.35 + strength * 0.65})`;
-        card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(239, 68, 68, ${0.25 + strength * 0.45})`;
-        badgeBad.style.opacity = String(strength);
+        applyChoiceGlow('bad', Math.min(1, Math.abs(dx) / SWIPE_THRESHOLD));
       } else {
-        card.style.borderColor = 'var(--border)';
-        card.style.boxShadow = '0 10px 25px rgba(0,0,0,0.4)';
+        applyChoiceGlow(null, 0);
       }
     }
 
-    function onEnd() {
-      if (!tracking) return;
-      tracking = false;
-      card.classList.remove('dragging');
-
-      if (!moved) {
-        resetVisuals();
-        toggleTranslation();
-        return;
-      }
-
-      const dir = detectGesture();
-      if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
-        const targetY = Math.min(-240, dy * 1.4 - 90);
-        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015);
-        return;
-      }
-      if (dir === 'good' && dx > SWIPE_THRESHOLD) {
-        const targetX = Math.max(340, dx * 1.45 + 110);
-        triggerSwipeAnswer('good', targetX, dy * 0.4, 14);
-        return;
-      }
-      if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
-        const targetX = Math.min(-340, dx * 1.45 - 110);
-        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14);
-        return;
-      }
-
-      resetVisuals();
-    }
-
-    function triggerSwipeAnswer(choice, exitX, exitY, exitRot) {
+    function triggerSwipeAnswer(choice, exitX, exitY, exitRot, fromX = dx, fromY = dy) {
       isAnimatingOut = true;
+      const fromRot = Math.max(-16, Math.min(16, fromX * 0.04));
       card.classList.remove('dragging');
       card.classList.add('throwing');
-      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-16, Math.min(16, dx * 0.04))}deg)`;
+      card.style.transform = `translate(${fromX}px, ${fromY}px) rotate(${fromRot}deg)`;
       void card.offsetWidth;
       card.style.transform = `translate(${exitX}px, ${exitY}px) rotate(${exitRot}deg)`;
       card.style.opacity = '0';
@@ -483,7 +479,39 @@
       }, 430);
     }
 
-    // Touch events z { passive: false }, aby iOS Safari nie przewijał strony w górę
+    triggerCardThrow = triggerSwipeAnswer;
+
+    function onEnd() {
+      if (!tracking) return;
+      tracking = false;
+      card.classList.remove('dragging');
+
+      if (!moved) {
+        resetVisuals();
+        toggleTranslation();
+        return;
+      }
+
+      const dir = detectGesture();
+      if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
+        const targetY = Math.min(-240, dy * 1.4 - 90);
+        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015, dx, dy);
+        return;
+      }
+      if (dir === 'good' && dx > SWIPE_THRESHOLD) {
+        const targetX = Math.max(340, dx * 1.45 + 110);
+        triggerSwipeAnswer('good', targetX, dy * 0.4, 14, dx, dy);
+        return;
+      }
+      if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
+        const targetX = Math.min(-340, dx * 1.45 - 110);
+        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14, dx, dy);
+        return;
+      }
+
+      resetVisuals();
+    }
+
     card.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) {
         onStart(e.touches[0].clientX, e.touches[0].clientY);
@@ -503,7 +531,6 @@
       resetVisuals();
     }, { passive: true });
 
-    // Obsługa myszy na komputerze
     let mouseDown = false;
     card.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
