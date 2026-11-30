@@ -19,31 +19,41 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 100vh; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      min-height: 100vh; padding: 28px 20px 24px;
     }
     .container { width: 100%; max-width: 440px; text-align: center; }
 
     .app-title {
-      margin: 0 0 14px; font-size: 1.5rem; font-weight: 800;
-      letter-spacing: -0.01em; color: var(--text);
+      margin: 4px 0 22px; font-size: 2.4rem; font-weight: 800;
+      letter-spacing: -0.02em; color: var(--text);
     }
 
-    /* Rozwijane menu trybu nauki */
+    /* Rozwijane menu trybu nauki (z poprawką pod iOS/Safari) */
     .mode-bar {
-      background: var(--card); padding: 8px 12px; border-radius: 14px;
+      background: var(--card); padding: 10px 12px; border-radius: 14px;
       border: 1px solid var(--border); margin-bottom: 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .mode-label {
-      font-size: 0.82rem; color: var(--muted); font-weight: 600; white-space: nowrap;
+      font-size: 0.85rem; color: var(--muted); font-weight: 600; white-space: nowrap;
+    }
+    .select-wrap {
+      position: relative; flex: 1; min-width: 0;
     }
     .mode-select {
-      flex: 1; background: #262626; color: var(--text); border: 1px solid #383838;
-      border-radius: 10px; padding: 9px 12px; font-size: 0.88rem; font-weight: 600;
-      cursor: pointer; outline: none;
+      width: 100%; -webkit-appearance: none; appearance: none;
+      background: #262626; color: var(--text); border: 1px solid #3c3c3c;
+      border-radius: 10px; padding: 10px 34px 10px 12px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; outline: none; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .mode-select:focus { border-color: var(--accent); }
+    .select-wrap::after {
+      content: "▾"; position: absolute; right: 12px; top: 50%;
+      transform: translateY(-50%); color: var(--muted); font-size: 0.9rem;
+      pointer-events: none;
+    }
 
     /* Pasek statystyk */
     .stats {
@@ -54,10 +64,11 @@
     /* Fiszka o stałym rozmiarze */
     .card {
       background: var(--card); border-radius: 18px; padding: 20px 24px;
-      height: 280px; display: flex; flex-direction: column;
+      height: 290px; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; cursor: pointer;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4); transition: transform 0.15s ease;
-      user-select: none; border: 1px solid var(--border); overflow: hidden;
+      user-select: none; -webkit-user-select: none; border: 1px solid var(--border);
+      overflow: hidden;
     }
     .card:active { transform: scale(0.98); }
     .card-top {
@@ -73,7 +84,7 @@
       color: var(--muted); margin-bottom: 4px;
     }
     .word-front {
-      font-size: 1.85rem; font-weight: 700; line-height: 1.22;
+      font-size: 1.9rem; font-weight: 700; line-height: 1.22;
       word-break: break-word;
     }
     .word-back {
@@ -130,12 +141,14 @@
     <!-- Rozwijane menu wyboru trybu -->
     <div class="mode-bar">
       <label class="mode-label" for="mode-select">Tryb:</label>
-      <select class="mode-select" id="mode-select" onchange="setMode(this.value)">
-        <option value="smart">Inteligentny (EN → PL, potem mieszany)</option>
-        <option value="en-pl">Tylko EN → PL</option>
-        <option value="pl-en">Tylko PL → EN</option>
-        <option value="mastered" id="option-mastered">Tylko opanowane (0)</option>
-      </select>
+      <div class="select-wrap">
+        <select class="mode-select" id="mode-select" onchange="setMode(this.value)">
+          <option value="smart">Inteligentny (EN → PL, potem mieszany)</option>
+          <option value="en-pl">Tylko EN → PL</option>
+          <option value="pl-en">Tylko PL → EN</option>
+          <option value="mastered" id="option-mastered">Tylko opanowane (0)</option>
+        </select>
+      </div>
     </div>
 
     <div class="stats">
