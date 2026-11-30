@@ -33,7 +33,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 18px 18px 24px;
+      padding: 26px 18px 24px;
     }
     .container {
       width: 100%;
@@ -49,7 +49,7 @@
       font-weight: 800;
       letter-spacing: -0.01em;
       color: var(--text);
-      line-height: 1.2;
+      line-height: 1.25;
       flex-shrink: 0;
     }
 
@@ -295,11 +295,12 @@
   let currentReverse = false;
   let isRevealed = false;
   let isAnimatingOut = false;
+  let ignoreNextClickUntil = 0;
 
   function snapTopOnIOS() {
     window.scrollTo(0, 0);
-    setTimeout(() => window.scrollTo(0, 0), 80);
-    setTimeout(() => window.scrollTo(0, 0), 250);
+    setTimeout(() => window.scrollTo(0, 0), 120);
+    setTimeout(() => window.scrollTo(0, 0), 350);
   }
 
   window.addEventListener('pageshow', snapTopOnIOS);
@@ -388,9 +389,6 @@
 
   function setupCardGestures() {
     const card = document.getElementById('flashcard');
-    const badgeGood = document.getElementById('badge-good');
-    const badgeBad = document.getElementById('badge-bad');
-    const badgeAlmost = document.getElementById('badge-almost');
 
     let startX = 0;
     let startY = 0;
@@ -405,11 +403,7 @@
       card.classList.remove('dragging', 'throwing');
       card.style.transform = '';
       card.style.opacity = '1';
-      card.style.borderColor = 'var(--border)';
-      card.style.boxShadow = '0 10px 25px rgba(0,0,0,0.4)';
-      badgeGood.style.opacity = '0';
-      badgeBad.style.opacity = '0';
-      badgeAlmost.style.opacity = '0';
+      applyChoiceGlow(null, 0);
     }
 
     function detectGesture() {
@@ -490,12 +484,15 @@
       }, 430);
     }
 
-    function onEnd() {
+    function onEnd(isTouch = false) {
       if (!tracking) return;
       tracking = false;
       card.classList.remove('dragging');
 
       if (!moved) {
+        if (isTouch) {
+          ignoreNextClickUntil = Date.now() + 350;
+        }
         resetVisuals();
         toggleTranslation();
         return;
@@ -533,12 +530,19 @@
       }
     }, { passive: false });
 
-    card.addEventListener('touchend', () => onEnd(), { passive: true });
+    card.addEventListener('touchend', () => onEnd(true), { passive: true });
     card.addEventListener('touchcancel', () => {
       tracking = false;
       card.classList.remove('dragging');
       resetVisuals();
     }, { passive: true });
+
+    // Chroni przed podwójnym przełączeniem, gdy po touchend przeglądarka wyśle kliknięcie
+    card.addEventListener('click', () => {
+      if (Date.now() < ignoreNextClickUntil) return;
+      if (currentIndex === -1 || isAnimatingOut) return;
+      toggleTranslation();
+    });
 
     let mouseDown = false;
     card.addEventListener('mousedown', (e) => {
@@ -553,7 +557,7 @@
     window.addEventListener('mouseup', () => {
       if (!mouseDown) return;
       mouseDown = false;
-      onEnd();
+      onEnd(false);
     });
   }
 
