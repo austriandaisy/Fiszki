@@ -11,7 +11,7 @@
       --text: #f5f5f5;
       --muted: #9e9e9e;
       --accent: #3b82f6;
-      --review: #a855f7;
+      --almost: #f59e0b;
       --good: #22c55e;
       --bad: #ef4444;
       --border: #2c2c2c;
@@ -24,23 +24,21 @@
     }
     .container { width: 100%; max-width: 440px; text-align: center; }
 
-    /* Menu trybu nauki */
-    .mode-menu {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
-      background: var(--card); padding: 6px; border-radius: 14px;
+    /* Rozwijane menu trybu nauki */
+    .mode-bar {
+      background: var(--card); padding: 8px 12px; border-radius: 14px;
       border: 1px solid var(--border); margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .mode-btn {
-      background: transparent; color: var(--muted); padding: 9px 8px;
-      border-radius: 10px; font-size: 0.8rem; font-weight: 600;
-      cursor: pointer; border: none; transition: all 0.15s ease;
+    .mode-label {
+      font-size: 0.82rem; color: var(--muted); font-weight: 600; white-space: nowrap;
     }
-    .mode-btn.active {
-      background: var(--accent); color: #fff;
+    .mode-select {
+      flex: 1; background: #262626; color: var(--text); border: 1px solid #383838;
+      border-radius: 10px; padding: 9px 12px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; outline: none;
     }
-    .mode-btn#mode-mastered.active {
-      background: var(--review); color: #fff;
-    }
+    .mode-select:focus { border-color: var(--accent); }
 
     /* Pasek statystyk */
     .stats {
@@ -70,15 +68,18 @@
     }
 
     /* Przyciski */
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    .controls { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
+    .controls-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
     button.action-btn {
-      border: none; border-radius: 12px; padding: 16px; font-size: 1rem;
+      border: none; border-radius: 12px; padding: 15px 8px; font-size: 0.95rem;
       font-weight: 600; cursor: pointer; color: white; transition: opacity 0.2s;
+      line-height: 1.2;
     }
     button.action-btn:active { opacity: 0.8; }
     .btn-bad { background: var(--bad); }
-    .btn-good { background: var(--good); }
-    .btn-full { grid-column: span 2; background: var(--accent); }
+    .btn-almost { background: var(--almost); color: #111; }
+    .btn-good { background: var(--good); color: #111; }
+    .btn-full { background: var(--accent); padding: 16px; font-size: 1rem; }
 
     /* Ekran ładowania / błędu */
     .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
@@ -105,12 +106,15 @@
 
   <!-- Ekran nauki -->
   <div id="study-screen" style="display:none;">
-    <!-- Menu wyboru trybu -->
-    <div class="mode-menu" role="tablist" aria-label="Tryb wyświetlania słówek">
-      <button class="mode-btn active" id="mode-smart" onclick="setMode('smart')">Inteligentny</button>
-      <button class="mode-btn" id="mode-en-pl" onclick="setMode('en-pl')">EN → PL</button>
-      <button class="mode-btn" id="mode-pl-en" onclick="setMode('pl-en')">PL → EN</button>
-      <button class="mode-btn" id="mode-mastered" onclick="setMode('mastered')">Tylko opanowane</button>
+    <!-- Rozwijane menu wyboru trybu -->
+    <div class="mode-bar">
+      <label class="mode-label" for="mode-select">Tryb:</label>
+      <select class="mode-select" id="mode-select" onchange="setMode(this.value)">
+        <option value="smart">Inteligentny (EN → PL, potem mieszany)</option>
+        <option value="en-pl">Tylko EN → PL</option>
+        <option value="pl-en">Tylko PL → EN</option>
+        <option value="mastered" id="option-mastered">Tylko opanowane (0)</option>
+      </select>
     </div>
 
     <div class="stats">
@@ -130,9 +134,10 @@
       <button class="action-btn btn-full" onclick="revealTranslation()">Pokaż tłumaczenie</button>
     </div>
 
-    <div class="controls" id="controls-answer" style="display:none;">
-      <button class="action-btn btn-bad" onclick="answer(false)">Jeszcze nie umiem</button>
-      <button class="action-btn btn-good" onclick="answer(true)">Umiem!</button>
+    <div class="controls-3" id="controls-answer" style="display:none;">
+      <button class="action-btn btn-bad" onclick="answer('bad')">Nie umiem</button>
+      <button class="action-btn btn-almost" onclick="answer('almost')">Prawie umiem</button>
+      <button class="action-btn btn-good" onclick="answer('good')">Umiem</button>
     </div>
 
     <div class="footer-tools">
@@ -144,7 +149,7 @@
 <script>
   const WORDS_FILE = '5000words.txt';
   const ACTIVE_POOL_SIZE = 15; // Ile słówek naraz jest w aktywnej rotacji
-  const MASTERY_LEVEL = 7;     // Maksymalny poziom opanowania (0..7)
+  const MASTERY_LEVEL = 7;     // Poziom opanowania (0..7)
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
 
   let words = [];
@@ -158,17 +163,20 @@
     if (savedMode && ['smart', 'en-pl', 'pl-en', 'mastered'].includes(savedMode)) {
       studyMode = savedMode;
     }
-    updateModeButtons();
 
     const saved = localStorage.getItem('fiszki_db');
     if (saved) {
       words = JSON.parse(saved);
       words.forEach(w => {
         if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
+        if (w.level < 0) w.level = 0;
       });
+      syncModeSelect();
       showStudyScreen();
       return;
     }
+
+    syncModeSelect();
 
     // Automatyczne pobranie pliku 5000words.txt
     try {
@@ -224,15 +232,20 @@
   function setMode(mode) {
     studyMode = mode;
     localStorage.setItem('fiszki_mode', mode);
-    updateModeButtons();
+    syncModeSelect();
     pickNextWord();
   }
 
-  function updateModeButtons() {
-    document.getElementById('mode-smart').classList.toggle('active', studyMode === 'smart');
-    document.getElementById('mode-en-pl').classList.toggle('active', studyMode === 'en-pl');
-    document.getElementById('mode-pl-en').classList.toggle('active', studyMode === 'pl-en');
-    document.getElementById('mode-mastered').classList.toggle('active', studyMode === 'mastered');
+  function syncModeSelect() {
+    const select = document.getElementById('mode-select');
+    if (select) {
+      select.value = studyMode;
+    }
+    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    const masteredOption = document.getElementById('option-mastered');
+    if (masteredOption) {
+      masteredOption.textContent = `Tylko opanowane (${masteredCount})`;
+    }
   }
 
   function fillActivePool() {
@@ -257,7 +270,7 @@
   function showEmptyState(title, message) {
     currentIndex = -1;
     isRevealed = false;
-    document.getElementById('card-level').innerText = `Powtórka opanowanych`;
+    document.getElementById('card-level').innerText = `Poziom: -/${MASTERY_LEVEL}`;
     document.getElementById('direction-tag').innerText = '';
     document.getElementById('word-front').innerText = title;
     document.getElementById('word-back').innerText = message;
@@ -279,7 +292,7 @@
       if (masteredPool.length === 0) {
         showEmptyState(
           'Brak opanowanych słówek',
-          `Opanuj co najmniej jedno słówko (poziom ${MASTERY_LEVEL}/${MASTERY_LEVEL}), aby włączyć powtórkę.`
+          `Kliknij „Umiem” przy słówkach (od razu otrzymają ${MASTERY_LEVEL}/${MASTERY_LEVEL}), aby włączyć ich losową powtórkę.`
         );
         return;
       }
@@ -348,24 +361,28 @@
     document.getElementById('controls-answer').style.display = 'grid';
   }
 
-  function answer(knewIt) {
+  function answer(choice) {
     const word = words[currentIndex];
-    if (studyMode === 'mastered') {
-      if (!knewIt) {
+
+    if (choice === 'good') {
+      word.level = MASTERY_LEVEL;
+      word.active = false;
+    } else if (choice === 'almost') {
+      if (studyMode === 'mastered') {
         word.level = Math.max(0, MASTERY_LEVEL - 1);
+        word.active = true;
+      } else {
+        word.level = Math.min(MASTERY_LEVEL - 1, word.level + 1);
         word.active = true;
       }
     } else {
-      if (knewIt) {
-        word.level++;
-        if (word.level >= MASTERY_LEVEL) {
-          word.active = false;
-        }
-      } else {
-        word.level = Math.max(0, word.level - 1);
-      }
+      // 'bad' -> Nie umiem
+      word.level = 0;
+      word.active = true;
     }
+
     saveData();
+    syncModeSelect();
     pickNextWord();
   }
 
