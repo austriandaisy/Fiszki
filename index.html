@@ -295,7 +295,7 @@
   let currentReverse = false;
   let isRevealed = false;
   let isAnimatingOut = false;
-  let ignoreNextClickUntil = 0;
+  let suppressNextClick = false;
 
   function snapTopOnIOS() {
     window.scrollTo(0, 0);
@@ -423,6 +423,7 @@
       if (currentIndex === -1 || isAnimatingOut) return;
       tracking = true;
       moved = false;
+      suppressNextClick = false;
       startX = clientX;
       startY = clientY;
       dx = 0;
@@ -438,6 +439,7 @@
 
       if (Math.abs(dx) > 7 || Math.abs(dy) > 7) {
         moved = true;
+        suppressNextClick = true;
       }
       if (!moved) return;
 
@@ -484,17 +486,13 @@
       }, 430);
     }
 
-    function onEnd(isTouch = false) {
+    function onEnd() {
       if (!tracking) return;
       tracking = false;
       card.classList.remove('dragging');
 
       if (!moved) {
-        if (isTouch) {
-          ignoreNextClickUntil = Date.now() + 350;
-        }
         resetVisuals();
-        toggleTranslation();
         return;
       }
 
@@ -530,16 +528,18 @@
       }
     }, { passive: false });
 
-    card.addEventListener('touchend', () => onEnd(true), { passive: true });
+    card.addEventListener('touchend', () => onEnd(), { passive: true });
     card.addEventListener('touchcancel', () => {
       tracking = false;
       card.classList.remove('dragging');
       resetVisuals();
     }, { passive: true });
 
-    // Chroni przed podwójnym przełączeniem, gdy po touchend przeglądarka wyśle kliknięcie
     card.addEventListener('click', () => {
-      if (Date.now() < ignoreNextClickUntil) return;
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
       if (currentIndex === -1 || isAnimatingOut) return;
       toggleTranslation();
     });
@@ -557,7 +557,7 @@
     window.addEventListener('mouseup', () => {
       if (!mouseDown) return;
       mouseDown = false;
-      onEnd(false);
+      onEnd();
     });
   }
 
