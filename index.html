@@ -2,7 +2,9 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Fiszki</title>
   <style>
     :root {
@@ -20,9 +22,9 @@
     html, body {
       margin: 0;
       width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      overscroll-behavior: none;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
       background: var(--bg);
       color: var(--text);
     }
@@ -31,21 +33,19 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 14px 18px 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
     }
     .container {
       width: 100%;
       max-width: 440px;
-      height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       text-align: center;
     }
 
     .app-title {
-      margin: 2px 0 8px;
-      font-size: 1.8rem;
+      margin: 4px 0 12px;
+      font-size: 1.9rem;
       font-weight: 800;
       letter-spacing: -0.01em;
       color: var(--text);
@@ -59,7 +59,7 @@
       padding: 8px 12px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -89,15 +89,13 @@
     /* Pasek statystyk */
     .stats {
       display: flex; justify-content: space-between; font-size: 0.82rem;
-      color: var(--muted); margin-bottom: 8px; padding: 0 4px; flex-shrink: 0;
+      color: var(--muted); margin-bottom: 10px; padding: 0 4px; flex-shrink: 0;
     }
 
     /* Kontener fiszki */
     .card-stage {
       position: relative;
-      flex: 1;
-      min-height: 220px;
-      max-height: 310px;
+      height: 295px;
       width: 100%;
     }
 
@@ -108,17 +106,21 @@
       height: 100%; width: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; cursor: grab;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       user-select: none; -webkit-user-select: none;
       -webkit-touch-callout: none;
       touch-action: none;
       border: 1.5px solid var(--border);
       overflow: hidden;
-      will-change: transform;
+      will-change: transform, opacity;
     }
     .card.dragging {
       transition: none;
       cursor: grabbing;
+    }
+    .card.throwing {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out;
+      pointer-events: none;
     }
 
     /* Etykiety akcji podczas przesuwania */
@@ -188,7 +190,7 @@
     /* Przyciski odpowiedzi */
     .controls-3 {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      margin-top: 12px; flex-shrink: 0;
+      margin-top: 14px; flex-shrink: 0;
     }
     button.action-btn {
       border: none; border-radius: 12px; padding: 14px 8px; font-size: 0.92rem;
@@ -204,11 +206,13 @@
     .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); margin: auto 0; }
     .status-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
     input[type="file"] { margin-top: 12px; color: var(--muted); }
-    .footer-tools { margin-top: 10px; font-size: 0.78rem; flex-shrink: 0; }
+    .footer-tools { margin-top: 14px; font-size: 0.78rem; flex-shrink: 0; }
     .footer-tools button {
       background: transparent; color: var(--muted); text-decoration: underline;
       padding: 4px 6px; font-size: 0.78rem; font-weight: normal; border: none; cursor: pointer;
     }
+    /* Niewidoczny bufor na dole, aby przeglądarka na iOS mogła zwinąć pasek adresu po lekkim przewinięciu */
+    .scroll-spacer { height: 90px; width: 100%; flex-shrink: 0; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -226,7 +230,7 @@
   </div>
 
   <!-- Ekran nauki -->
-  <div id="study-screen" style="display:none; height:100%; flex-direction:column;">
+  <div id="study-screen" style="display:none; flex-direction:column;">
     <!-- Rozwijane menu wyboru trybu -->
     <div class="mode-bar">
       <label class="mode-label" for="mode-select">Tryb:</label>
@@ -272,6 +276,8 @@
     <div class="footer-tools">
       <button onclick="resetProgress()">Resetuj postępy i przeładuj bazę</button>
     </div>
+
+    <div class="scroll-spacer" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -341,6 +347,7 @@
     const SWIPE_THRESHOLD = 65;
 
     function resetVisuals() {
+      card.classList.remove('dragging', 'throwing');
       card.style.transform = '';
       card.style.opacity = '1';
       card.style.borderColor = 'var(--border)';
@@ -374,6 +381,7 @@
       startY = clientY;
       dx = 0;
       dy = 0;
+      card.classList.remove('throwing');
       card.classList.add('dragging');
     }
 
@@ -433,15 +441,18 @@
 
       const dir = detectGesture();
       if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
-        triggerSwipeAnswer('almost', 0, -250, 0);
+        const targetY = Math.min(-280, dy * 1.8 - 140);
+        triggerSwipeAnswer('almost', dx * 0.35, targetY, dx * 0.02);
         return;
       }
       if (dir === 'good' && dx > SWIPE_THRESHOLD) {
-        triggerSwipeAnswer('good', 320, dy * 0.35, 14);
+        const targetX = Math.max(420, dx * 1.8 + 180);
+        triggerSwipeAnswer('good', targetX, dy * 0.55, 18);
         return;
       }
       if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
-        triggerSwipeAnswer('bad', -320, dy * 0.35, -14);
+        const targetX = Math.min(-420, dx * 1.8 - 180);
+        triggerSwipeAnswer('bad', targetX, dy * 0.55, -18);
         return;
       }
 
@@ -450,14 +461,27 @@
 
     function triggerSwipeAnswer(choice, exitX, exitY, exitRot) {
       isAnimatingOut = true;
+      // Utrzymujemy aktualne przesunięcie (dx, dy) i płynnie dokańczamy lot do (exitX, exitY)
+      card.classList.remove('dragging');
+      card.classList.add('throwing');
+      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-18, Math.min(18, dx * 0.045))}deg)`;
+      void card.offsetWidth;
       card.style.transform = `translate(${exitX}px, ${exitY}px) rotate(${exitRot}deg)`;
       card.style.opacity = '0';
 
       setTimeout(() => {
+        // Ukrywamy na chwilę przejście, podmieniamy słowo na środku i wracamy na czysto
+        card.classList.remove('throwing');
+        card.style.transition = 'none';
+        card.style.transform = 'translate(0px, 0px) rotate(0deg)';
+        card.style.opacity = '0';
+        answer(choice);
+        void card.offsetWidth;
+        card.style.transition = '';
+        card.style.opacity = '1';
         resetVisuals();
         isAnimatingOut = false;
-        answer(choice);
-      }, 160);
+      }, 230);
     }
 
     // Touch events z { passive: false }, aby iOS Safari nie przewijał strony w górę
@@ -711,6 +735,8 @@
     const studyScreen = document.getElementById('study-screen');
     studyScreen.style.display = 'flex';
     pickNextWord();
+    // Lekkie przewinięcie na iOS pomaga zwinąć pasek adresu po odświeżeniu
+    setTimeout(() => window.scrollTo({ top: 1, behavior: 'instant' }), 60);
   }
 
   function resetProgress() {
