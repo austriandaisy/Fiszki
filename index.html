@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Fiszki 5000</title>
+  <title>Fiszki</title>
   <style>
     :root {
       --bg: #121212;
@@ -11,6 +11,7 @@
       --text: #f5f5f5;
       --muted: #9e9e9e;
       --accent: #3b82f6;
+      --review: #a855f7;
       --good: #22c55e;
       --bad: #ef4444;
       --border: #2c2c2c;
@@ -25,17 +26,20 @@
 
     /* Menu trybu nauki */
     .mode-menu {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
       background: var(--card); padding: 6px; border-radius: 14px;
       border: 1px solid var(--border); margin-bottom: 14px;
     }
     .mode-btn {
-      background: transparent; color: var(--muted); padding: 9px 6px;
-      border-radius: 10px; font-size: 0.78rem; font-weight: 600;
+      background: transparent; color: var(--muted); padding: 9px 8px;
+      border-radius: 10px; font-size: 0.8rem; font-weight: 600;
       cursor: pointer; border: none; transition: all 0.15s ease;
     }
     .mode-btn.active {
       background: var(--accent); color: #fff;
+    }
+    .mode-btn#mode-mastered.active {
+      background: var(--review); color: #fff;
     }
 
     /* Pasek statystyk */
@@ -106,6 +110,7 @@
       <button class="mode-btn active" id="mode-smart" onclick="setMode('smart')">Inteligentny</button>
       <button class="mode-btn" id="mode-en-pl" onclick="setMode('en-pl')">EN → PL</button>
       <button class="mode-btn" id="mode-pl-en" onclick="setMode('pl-en')">PL → EN</button>
+      <button class="mode-btn" id="mode-mastered" onclick="setMode('mastered')">Tylko opanowane</button>
     </div>
 
     <div class="stats">
@@ -143,14 +148,14 @@
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
 
   let words = [];
-  let studyMode = 'smart'; // 'smart' | 'en-pl' | 'pl-en'
+  let studyMode = 'smart'; // 'smart' | 'en-pl' | 'pl-en' | 'mastered'
   let currentIndex = -1;
   let currentReverse = false;
   let isRevealed = false;
 
   window.onload = async () => {
     const savedMode = localStorage.getItem('fiszki_mode');
-    if (savedMode && ['smart', 'en-pl', 'pl-en'].includes(savedMode)) {
+    if (savedMode && ['smart', 'en-pl', 'pl-en', 'mastered'].includes(savedMode)) {
       studyMode = savedMode;
     }
     updateModeButtons();
@@ -220,18 +225,14 @@
     studyMode = mode;
     localStorage.setItem('fiszki_mode', mode);
     updateModeButtons();
-
-    // Natychmiastowe przeliczenie kierunku dla aktualnie wyświetlanej karty
-    if (words.length > 0 && currentIndex !== -1) {
-      currentReverse = shouldShowPolishFirst(words[currentIndex].level);
-      renderCard();
-    }
+    pickNextWord();
   }
 
   function updateModeButtons() {
     document.getElementById('mode-smart').classList.toggle('active', studyMode === 'smart');
     document.getElementById('mode-en-pl').classList.toggle('active', studyMode === 'en-pl');
     document.getElementById('mode-pl-en').classList.toggle('active', studyMode === 'pl-en');
+    document.getElementById('mode-mastered').classList.toggle('active', studyMode === 'mastered');
   }
 
   function fillActivePool() {
@@ -253,19 +254,53 @@
     return false;
   }
 
+  function showEmptyState(title, message) {
+    currentIndex = -1;
+    isRevealed = false;
+    document.getElementById('card-level').innerText = `Powtórka opanowanych`;
+    document.getElementById('direction-tag').innerText = '';
+    document.getElementById('word-front').innerText = title;
+    document.getElementById('word-back').innerText = message;
+    document.getElementById('word-back').style.display = 'block';
+    document.getElementById('card-hint').style.display = 'none';
+    document.getElementById('controls-reveal').style.display = 'none';
+    document.getElementById('controls-answer').style.display = 'none';
+    updateStats();
+  }
+
   function pickNextWord() {
     fillActivePool();
+
+    if (studyMode === 'mastered') {
+      const masteredPool = words
+        .map((w, index) => ({ ...w, originalIndex: index }))
+        .filter(w => w.level >= MASTERY_LEVEL);
+
+      if (masteredPool.length === 0) {
+        showEmptyState(
+          'Brak opanowanych słówek',
+          `Opanuj co najmniej jedno słówko (poziom ${MASTERY_LEVEL}/${MASTERY_LEVEL}), aby włączyć powtórkę.`
+        );
+        return;
+      }
+
+      const candidates = masteredPool.length > 1
+        ? masteredPool.filter(w => w.originalIndex !== currentIndex)
+        : masteredPool;
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      currentIndex = chosen.originalIndex;
+      currentReverse = shouldShowPolishFirst(words[currentIndex].level);
+      renderCard();
+      return;
+    }
+
     const activeWords = words
       .map((w, index) => ({ ...w, originalIndex: index }))
       .filter(w => w.active && w.level < MASTERY_LEVEL);
 
     if (activeWords.length === 0) {
-      document.getElementById('direction-tag').innerText = '';
-      document.getElementById('word-front').innerText = "Gratulacje!";
-      document.getElementById('word-back').innerText = "Opanowałeś wszystkie słówka z listy.";
-      document.getElementById('word-back').style.display = 'block';
-      document.getElementById('controls-reveal').style.display = 'none';
-      document.getElementById('controls-answer').style.display = 'none';
+      showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka z listy.');
       return;
     }
 
@@ -305,7 +340,7 @@
   }
 
   function revealTranslation() {
-    if (isRevealed) return;
+    if (isRevealed || currentIndex === -1) return;
     isRevealed = true;
     document.getElementById('word-back').style.display = 'block';
     document.getElementById('card-hint').style.display = 'none';
@@ -315,13 +350,20 @@
 
   function answer(knewIt) {
     const word = words[currentIndex];
-    if (knewIt) {
-      word.level++;
-      if (word.level >= MASTERY_LEVEL) {
-        word.active = false;
+    if (studyMode === 'mastered') {
+      if (!knewIt) {
+        word.level = Math.max(0, MASTERY_LEVEL - 1);
+        word.active = true;
       }
     } else {
-      word.level = Math.max(0, word.level - 1);
+      if (knewIt) {
+        word.level++;
+        if (word.level >= MASTERY_LEVEL) {
+          word.active = false;
+        }
+      } else {
+        word.level = Math.max(0, word.level - 1);
+      }
     }
     saveData();
     pickNextWord();
@@ -330,7 +372,8 @@
   function updateStats() {
     const activeCount = words.filter(w => w.active && w.level < MASTERY_LEVEL).length;
     const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
-    document.getElementById('stat-active').innerText = `W puli: ${activeCount} słów`;
+    document.getElementById('stat-active').innerText =
+      studyMode === 'mastered' ? `Do powtórki: ${masteredCount} słów` : `W puli: ${activeCount} słów`;
     document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${words.length}`;
   }
 
