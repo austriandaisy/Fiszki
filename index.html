@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Fiszki</title>
   <style>
     :root {
@@ -17,25 +17,54 @@
       --border: #2c2c2c;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      min-height: 100dvh; overflow-x: hidden;
-      padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
     }
-    .container { width: 100%; max-width: 440px; text-align: center; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 14px 18px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
 
     .app-title {
-      margin: 6px 0 18px; font-size: 1.9rem; font-weight: 800;
-      letter-spacing: -0.01em; color: var(--text); line-height: 1.2;
-      display: block; flex-shrink: 0;
+      margin: 2px 0 8px;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.15;
+      flex-shrink: 0;
     }
 
     /* Rozwijane menu trybu nauki */
     .mode-bar {
-      background: var(--card); padding: 9px 12px; border-radius: 14px;
-      border: 1px solid var(--border); margin-bottom: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
     }
     .mode-label {
       font-size: 0.85rem; color: var(--muted); font-weight: 600; white-space: nowrap;
@@ -46,39 +75,42 @@
     .mode-select {
       width: 100%; -webkit-appearance: none; appearance: none;
       background: #262626; color: var(--text); border: 1px solid #3c3c3c;
-      border-radius: 10px; padding: 10px 34px 10px 12px; font-size: 0.88rem;
+      border-radius: 10px; padding: 9px 32px 9px 12px; font-size: 0.86rem;
       font-weight: 600; cursor: pointer; outline: none; line-height: 1.25;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .mode-select:focus { border-color: var(--accent); }
     .select-wrap::after {
-      content: "▾"; position: absolute; right: 12px; top: 50%;
+      content: "▾"; position: absolute; right: 11px; top: 50%;
       transform: translateY(-50%); color: var(--muted); font-size: 0.9rem;
       pointer-events: none;
     }
 
     /* Pasek statystyk */
     .stats {
-      display: flex; justify-content: space-between; font-size: 0.85rem;
-      color: var(--muted); margin-bottom: 12px; padding: 0 4px;
+      display: flex; justify-content: space-between; font-size: 0.82rem;
+      color: var(--muted); margin-bottom: 8px; padding: 0 4px; flex-shrink: 0;
     }
 
-    /* Kontener fiszki (trzyma stałe miejsce nawet przy przesuwaniu) */
+    /* Kontener fiszki */
     .card-stage {
       position: relative;
-      height: 290px;
+      flex: 1;
+      min-height: 220px;
+      max-height: 310px;
       width: 100%;
     }
 
-    /* Fiszka o stałym rozmiarze z obsługą gestów */
+    /* Fiszka z pełną blokadą przewijania i obsługą gestów */
     .card {
       position: relative;
-      background: var(--card); border-radius: 18px; padding: 20px 24px;
-      height: 290px; width: 100%; display: flex; flex-direction: column;
+      background: var(--card); border-radius: 18px; padding: 18px 22px;
+      height: 100%; width: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; cursor: grab;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      transition: transform 0.22s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
       touch-action: none;
       border: 1.5px solid var(--border);
       overflow: hidden;
@@ -89,13 +121,13 @@
       cursor: grabbing;
     }
 
-    /* Etykieta akcji podczas przesuwania */
+    /* Etykiety akcji podczas przesuwania */
     .swipe-badge {
       position: absolute;
-      top: 16px;
-      padding: 6px 14px;
+      top: 14px;
+      padding: 5px 12px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -105,24 +137,24 @@
       z-index: 5;
     }
     .swipe-badge.good {
-      left: 16px;
+      left: 14px;
       color: var(--good);
-      background: rgba(34, 197, 94, 0.14);
+      background: rgba(34, 197, 94, 0.16);
       transform: rotate(-8deg);
     }
     .swipe-badge.bad {
-      right: 16px;
+      right: 14px;
       color: var(--bad);
-      background: rgba(239, 68, 68, 0.14);
+      background: rgba(239, 68, 68, 0.16);
       transform: rotate(8deg);
     }
     .swipe-badge.almost {
       left: 50%;
       top: auto;
-      bottom: 44px;
+      bottom: 38px;
       transform: translateX(-50%);
       color: var(--almost);
-      background: rgba(245, 158, 11, 0.16);
+      background: rgba(245, 158, 11, 0.18);
     }
 
     .card-top {
@@ -134,29 +166,32 @@
       padding: 4px 0;
     }
     .direction-tag {
-      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
       color: var(--muted); margin-bottom: 4px;
     }
     .word-front {
-      font-size: 1.9rem; font-weight: 700; line-height: 1.22;
+      font-size: 1.85rem; font-weight: 700; line-height: 1.22;
       word-break: break-word;
     }
     .word-back {
-      font-size: 1.25rem; color: var(--accent); margin-top: 10px;
+      font-size: 1.22rem; color: var(--accent); margin-top: 10px;
       line-height: 1.28; word-break: break-word;
     }
     .hint {
-      font-size: 0.75rem; color: var(--muted); margin-top: 6px; flex-shrink: 0;
+      font-size: 0.74rem; color: var(--muted); margin-top: 4px; flex-shrink: 0;
     }
     .level-badge {
-      font-size: 0.75rem; background: #2a2a2a; padding: 4px 10px;
-      border-radius: 12px; color: var(--muted); margin-bottom: 8px;
+      font-size: 0.74rem; background: #2a2a2a; padding: 3px 10px;
+      border-radius: 12px; color: var(--muted); margin-bottom: 6px;
     }
 
     /* Przyciski odpowiedzi */
-    .controls-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+    .controls-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 12px; flex-shrink: 0;
+    }
     button.action-btn {
-      border: none; border-radius: 12px; padding: 15px 8px; font-size: 0.95rem;
+      border: none; border-radius: 12px; padding: 14px 8px; font-size: 0.92rem;
       font-weight: 600; cursor: pointer; color: white; transition: opacity 0.2s;
       line-height: 1.2;
     }
@@ -166,13 +201,13 @@
     .btn-good { background: var(--good); color: #111; }
 
     /* Ekran ładowania / błędu */
-    .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
+    .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); margin: auto 0; }
     .status-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
     input[type="file"] { margin-top: 12px; color: var(--muted); }
-    .footer-tools { margin-top: 22px; font-size: 0.8rem; }
+    .footer-tools { margin-top: 10px; font-size: 0.78rem; flex-shrink: 0; }
     .footer-tools button {
       background: transparent; color: var(--muted); text-decoration: underline;
-      padding: 6px; font-size: 0.8rem; font-weight: normal; border: none; cursor: pointer;
+      padding: 4px 6px; font-size: 0.78rem; font-weight: normal; border: none; cursor: pointer;
     }
   </style>
 </head>
@@ -191,7 +226,7 @@
   </div>
 
   <!-- Ekran nauki -->
-  <div id="study-screen" style="display:none;">
+  <div id="study-screen" style="display:none; height:100%; flex-direction:column;">
     <!-- Rozwijane menu wyboru trybu -->
     <div class="mode-bar">
       <label class="mode-label" for="mode-select">Tryb:</label>
@@ -300,10 +335,10 @@
     let startY = 0;
     let dx = 0;
     let dy = 0;
-    let pointerActive = false;
+    let tracking = false;
     let moved = false;
 
-    const SWIPE_THRESHOLD = 75;
+    const SWIPE_THRESHOLD = 65;
 
     function resetVisuals() {
       card.style.transform = '';
@@ -315,47 +350,66 @@
       badgeAlmost.style.opacity = '0';
     }
 
-    card.addEventListener('pointerdown', (e) => {
+    function detectGesture() {
+      // Przesunięcie w górę: wyraźny ruch w górę (dy < -22) dominujący nad poziomym
+      if (dy < -22 && Math.abs(dy) > Math.abs(dx) * 1.05) {
+        return 'almost';
+      }
+      // Przesunięcie w prawo: dopuszcza lekki ruch w górę lub w dół
+      if (dx > 20 && Math.abs(dx) >= Math.abs(dy) * 0.55) {
+        return 'good';
+      }
+      // Przesunięcie w lewo: dopuszcza lekki ruch w górę lub w dół
+      if (dx < -20 && Math.abs(dx) >= Math.abs(dy) * 0.55) {
+        return 'bad';
+      }
+      return null;
+    }
+
+    function onStart(clientX, clientY) {
       if (currentIndex === -1 || isAnimatingOut) return;
-      pointerActive = true;
+      tracking = true;
       moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
+      startX = clientX;
+      startY = clientY;
       dx = 0;
       dy = 0;
       card.classList.add('dragging');
-      card.setPointerCapture(e.pointerId);
-    });
+    }
 
-    card.addEventListener('pointermove', (e) => {
-      if (!pointerActive) return;
-      dx = e.clientX - startX;
-      dy = e.clientY - startY;
+    function onMove(clientX, clientY, rawEvent) {
+      if (!tracking) return;
+      dx = clientX - startX;
+      dy = clientY - startY;
 
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      if (Math.abs(dx) > 7 || Math.abs(dy) > 7) {
         moved = true;
       }
       if (!moved) return;
 
-      const rotate = dx * 0.04;
+      if (rawEvent && rawEvent.cancelable) {
+        rawEvent.preventDefault();
+      }
+
+      const rotate = Math.max(-18, Math.min(18, dx * 0.045));
       card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotate}deg)`;
 
       badgeGood.style.opacity = '0';
       badgeBad.style.opacity = '0';
       badgeAlmost.style.opacity = '0';
 
-      // Rozpoznanie dominującego kierunku: góra vs lewo/prawo
-      if (dy < -25 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      const dir = detectGesture();
+      if (dir === 'almost') {
         const strength = Math.min(1, Math.abs(dy) / SWIPE_THRESHOLD);
         card.style.borderColor = `rgba(245, 158, 11, ${0.35 + strength * 0.65})`;
         card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(245, 158, 11, ${0.25 + strength * 0.45})`;
         badgeAlmost.style.opacity = String(strength);
-      } else if (dx > 20) {
+      } else if (dir === 'good') {
         const strength = Math.min(1, dx / SWIPE_THRESHOLD);
         card.style.borderColor = `rgba(34, 197, 94, ${0.35 + strength * 0.65})`;
         card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(34, 197, 94, ${0.25 + strength * 0.45})`;
         badgeGood.style.opacity = String(strength);
-      } else if (dx < -20) {
+      } else if (dir === 'bad') {
         const strength = Math.min(1, Math.abs(dx) / SWIPE_THRESHOLD);
         card.style.borderColor = `rgba(239, 68, 68, ${0.35 + strength * 0.65})`;
         card.style.boxShadow = `0 0 ${18 + strength * 22}px rgba(239, 68, 68, ${0.25 + strength * 0.45})`;
@@ -364,42 +418,33 @@
         card.style.borderColor = 'var(--border)';
         card.style.boxShadow = '0 10px 25px rgba(0,0,0,0.4)';
       }
-    });
+    }
 
-    function handlePointerEnd(e) {
-      if (!pointerActive) return;
-      pointerActive = false;
+    function onEnd() {
+      if (!tracking) return;
+      tracking = false;
       card.classList.remove('dragging');
-      if (card.hasPointerCapture(e.pointerId)) {
-        card.releasePointerCapture(e.pointerId);
-      }
 
-      // Krótkie dotknięcie -> odkryj/ukryj tłumaczenie
       if (!moved) {
         resetVisuals();
         toggleTranslation();
         return;
       }
 
-      // Przesunięcie w górę -> Prawie umiem
-      if (dy < -SWIPE_THRESHOLD && Math.abs(dy) > Math.abs(dx) * 1.15) {
-        triggerSwipeAnswer('almost', 0, -260, 0);
+      const dir = detectGesture();
+      if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
+        triggerSwipeAnswer('almost', 0, -250, 0);
+        return;
+      }
+      if (dir === 'good' && dx > SWIPE_THRESHOLD) {
+        triggerSwipeAnswer('good', 320, dy * 0.35, 14);
+        return;
+      }
+      if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
+        triggerSwipeAnswer('bad', -320, dy * 0.35, -14);
         return;
       }
 
-      // Przesunięcie w prawo -> Umiem
-      if (dx > SWIPE_THRESHOLD) {
-        triggerSwipeAnswer('good', 320, dy * 0.4, 14);
-        return;
-      }
-
-      // Przesunięcie w lewo -> Nie umiem
-      if (dx < -SWIPE_THRESHOLD) {
-        triggerSwipeAnswer('bad', -320, dy * 0.4, -14);
-        return;
-      }
-
-      // Za słaby ruch -> powrót karty na środek
       resetVisuals();
     }
 
@@ -412,14 +457,44 @@
         resetVisuals();
         isAnimatingOut = false;
         answer(choice);
-      }, 170);
+      }, 160);
     }
 
-    card.addEventListener('pointerup', handlePointerEnd);
-    card.addEventListener('pointercancel', () => {
-      pointerActive = false;
+    // Touch events z { passive: false }, aby iOS Safari nie przewijał strony w górę
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    card.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) {
+        onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }
+    }, { passive: false });
+
+    card.addEventListener('touchend', () => onEnd(), { passive: true });
+    card.addEventListener('touchcancel', () => {
+      tracking = false;
       card.classList.remove('dragging');
       resetVisuals();
+    }, { passive: true });
+
+    // Obsługa myszy na komputerze
+    let mouseDown = false;
+    card.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      mouseDown = true;
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      onMove(e.clientX, e.clientY, null);
+    });
+    window.addEventListener('mouseup', () => {
+      if (!mouseDown) return;
+      mouseDown = false;
+      onEnd();
     });
   }
 
@@ -633,7 +708,8 @@
 
   function showStudyScreen() {
     document.getElementById('loading-screen').style.display = 'none';
-    document.getElementById('study-screen').style.display = 'block';
+    const studyScreen = document.getElementById('study-screen');
+    studyScreen.style.display = 'flex';
     pickNextWord();
   }
 
