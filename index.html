@@ -19,20 +19,20 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      min-height: 100vh; padding: 28px 20px 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 16px 20px;
     }
     .container { width: 100%; max-width: 440px; text-align: center; }
 
     .app-title {
-      margin: 4px 0 22px; font-size: 2.4rem; font-weight: 800;
-      letter-spacing: -0.02em; color: var(--text);
+      margin: 0 0 16px; font-size: 1.85rem; font-weight: 800;
+      letter-spacing: -0.01em; color: var(--text); line-height: 1.15;
     }
 
-    /* Rozwijane menu trybu nauki (z poprawką pod iOS/Safari) */
+    /* Rozwijane menu trybu nauki */
     .mode-bar {
-      background: var(--card); padding: 10px 12px; border-radius: 14px;
-      border: 1px solid var(--border); margin-bottom: 14px;
+      background: var(--card); padding: 9px 12px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .mode-label {
@@ -58,7 +58,7 @@
     /* Pasek statystyk */
     .stats {
       display: flex; justify-content: space-between; font-size: 0.85rem;
-      color: var(--muted); margin-bottom: 14px; padding: 0 4px;
+      color: var(--muted); margin-bottom: 12px; padding: 0 4px;
     }
 
     /* Fiszka o stałym rozmiarze */
@@ -100,7 +100,7 @@
     }
 
     /* Przyciski odpowiedzi */
-    .controls-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+    .controls-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
     button.action-btn {
       border: none; border-radius: 12px; padding: 15px 8px; font-size: 0.95rem;
       font-weight: 600; cursor: pointer; color: white; transition: opacity 0.2s;
@@ -115,7 +115,7 @@
     .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
     .status-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
     input[type="file"] { margin-top: 12px; color: var(--muted); }
-    .footer-tools { margin-top: 26px; font-size: 0.8rem; }
+    .footer-tools { margin-top: 22px; font-size: 0.8rem; }
     .footer-tools button {
       background: transparent; color: var(--muted); text-decoration: underline;
       padding: 6px; font-size: 0.8rem; font-weight: normal; border: none; cursor: pointer;
