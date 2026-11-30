@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Fiszki</title>
@@ -22,7 +22,7 @@
     html, body {
       margin: 0;
       width: 100%;
-      min-height: 100dvh;
+      min-height: 100%;
       overflow-x: hidden;
       overscroll-behavior-x: none;
       background: var(--bg);
@@ -33,7 +33,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: calc(26px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+      padding: 18px 18px 24px;
     }
     .container {
       width: 100%;
@@ -44,7 +44,7 @@
     }
 
     .app-title {
-      margin: 6px 0 14px;
+      margin: 4px 0 14px;
       font-size: 1.9rem;
       font-weight: 800;
       letter-spacing: -0.01em;
@@ -111,7 +111,7 @@
       height: 100%; width: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; cursor: grab;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease, opacity 0.3s ease;
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
       user-select: none; -webkit-user-select: none;
       -webkit-touch-callout: none;
       touch-action: none;
@@ -272,9 +272,9 @@
     </div>
 
     <div class="controls-3" id="controls-answer">
-      <button class="action-btn btn-bad" onclick="submitChoiceWithEffect('bad')">Nie umiem</button>
-      <button class="action-btn btn-almost" onclick="submitChoiceWithEffect('almost')">Prawie umiem</button>
-      <button class="action-btn btn-good" onclick="submitChoiceWithEffect('good')">Umiem</button>
+      <button class="action-btn btn-bad" onclick="submitChoiceWithGlowOnly('bad')">Nie umiem</button>
+      <button class="action-btn btn-almost" onclick="submitChoiceWithGlowOnly('almost')">Prawie umiem</button>
+      <button class="action-btn btn-good" onclick="submitChoiceWithGlowOnly('good')">Umiem</button>
     </div>
 
     <div class="footer-tools">
@@ -295,9 +295,20 @@
   let currentReverse = false;
   let isRevealed = false;
   let isAnimatingOut = false;
-  let triggerCardThrow = null;
+
+  function snapTopOnIOS() {
+    window.scrollTo(0, 0);
+    setTimeout(() => window.scrollTo(0, 0), 80);
+    setTimeout(() => window.scrollTo(0, 0), 250);
+  }
+
+  window.addEventListener('pageshow', snapTopOnIOS);
+  window.addEventListener('resize', () => {
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  });
 
   window.onload = async () => {
+    snapTopOnIOS();
     setupCardGestures();
 
     const savedMode = localStorage.getItem('fiszki_mode');
@@ -362,17 +373,17 @@
     }
   }
 
-  function submitChoiceWithEffect(choice) {
-    if (currentIndex === -1 || isAnimatingOut || !triggerCardThrow) return;
+  // Sama poświata i napis bez animacji przesuwania karty (dla dolnych przycisków)
+  function submitChoiceWithGlowOnly(choice) {
+    if (currentIndex === -1 || isAnimatingOut) return;
+    isAnimatingOut = true;
     applyChoiceGlow(choice, 1);
 
-    if (choice === 'good') {
-      triggerCardThrow('good', 340, 12, 14, 0, 0);
-    } else if (choice === 'almost') {
-      triggerCardThrow('almost', 0, -240, 0, 0, 0);
-    } else {
-      triggerCardThrow('bad', -340, 12, -14, 0, 0);
-    }
+    setTimeout(() => {
+      applyChoiceGlow(null, 0);
+      answer(choice);
+      isAnimatingOut = false;
+    }, 280);
   }
 
   function setupCardGestures() {
@@ -455,12 +466,12 @@
       }
     }
 
-    function triggerSwipeAnswer(choice, exitX, exitY, exitRot, fromX = dx, fromY = dy) {
+    function triggerSwipeAnswer(choice, exitX, exitY, exitRot) {
       isAnimatingOut = true;
-      const fromRot = Math.max(-16, Math.min(16, fromX * 0.04));
+      const fromRot = Math.max(-16, Math.min(16, dx * 0.04));
       card.classList.remove('dragging');
       card.classList.add('throwing');
-      card.style.transform = `translate(${fromX}px, ${fromY}px) rotate(${fromRot}deg)`;
+      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${fromRot}deg)`;
       void card.offsetWidth;
       card.style.transform = `translate(${exitX}px, ${exitY}px) rotate(${exitRot}deg)`;
       card.style.opacity = '0';
@@ -479,8 +490,6 @@
       }, 430);
     }
 
-    triggerCardThrow = triggerSwipeAnswer;
-
     function onEnd() {
       if (!tracking) return;
       tracking = false;
@@ -495,17 +504,17 @@
       const dir = detectGesture();
       if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
         const targetY = Math.min(-240, dy * 1.4 - 90);
-        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015, dx, dy);
+        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015);
         return;
       }
       if (dir === 'good' && dx > SWIPE_THRESHOLD) {
         const targetX = Math.max(340, dx * 1.45 + 110);
-        triggerSwipeAnswer('good', targetX, dy * 0.4, 14, dx, dy);
+        triggerSwipeAnswer('good', targetX, dy * 0.4, 14);
         return;
       }
       if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
         const targetX = Math.min(-340, dx * 1.45 - 110);
-        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14, dx, dy);
+        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14);
         return;
       }
 
@@ -761,6 +770,7 @@
     const studyScreen = document.getElementById('study-screen');
     studyScreen.style.display = 'flex';
     pickNextWord();
+    snapTopOnIOS();
   }
 
   function resetProgress() {
