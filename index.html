@@ -448,15 +448,15 @@
 
 <script>
   const WORDS_FILE = '17Kwords.txt';
-  const ACTIVE_POOL_SIZE = 15; // Ile słówek naraz jest w aktywnej rotacji
-  const MASTERY_LEVEL = 7;     // Poziom opanowania (0..7)
-  const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
+  const ACTIVE_POOL_SIZE = 15;
+  const MASTERY_LEVEL = 7;
+  const REVERSE_FROM_LEVEL = 3;
   const CATEGORY_GROUPS = ['A1/A2', 'B1/B2', 'C1/C2', 'SPEC'];
-  const SPEECH_RATE = 0.84;    // Delikatnie spowolnione tempo dla większej wyrazistości
+  const SPEECH_RATE = 0.84;
 
   let words = [];
-  let selectedCategory = 'ALL'; // 'ALL' | 'A1/A2' | 'B1/B2' | 'C1/C2' | 'SPEC' | 'MASTERED'
-  let studyMode = 'smart';      // 'smart' | 'en-pl' | 'pl-en'
+  let selectedCategory = 'ALL';
+  let studyMode = 'smart';
   let selectedVoiceUri = 'AUTO';
   let availableVoices = [];
   let currentIndex = -1;
@@ -465,6 +465,16 @@
   let isAnimatingOut = false;
   let suppressNextClick = false;
   let scrollResetTimer = null;
+
+  function showLoadFallback(titleText, detailsHtml) {
+    document.getElementById('study-screen').style.display = 'none';
+    document.getElementById('loading-screen').style.display = 'block';
+    document.getElementById('loading-title').innerText = titleText;
+    const msg = document.getElementById('loading-msg');
+    msg.style.display = 'block';
+    msg.innerHTML = detailsHtml;
+    document.getElementById('fallback-upload').style.display = 'block';
+  }
 
   function setSubmenuOpen(open) {
     const panel = document.getElementById('submenu-panel');
@@ -673,78 +683,80 @@
   });
 
   window.onload = async () => {
-    snapTopOnIOS();
-    setupCardGestures();
+    try {
+      snapTopOnIOS();
+      setupCardGestures();
 
-    const speakBtn = document.getElementById('speak-btn');
-    if (speakBtn) {
-      ['pointerdown', 'touchstart', 'mousedown'].forEach(evt => {
-        speakBtn.addEventListener(evt, (e) => {
+      const speakBtn = document.getElementById('speak-btn');
+      if (speakBtn) {
+        ['pointerdown', 'touchstart', 'mousedown'].forEach(evt => {
+          speakBtn.addEventListener(evt, (e) => {
+            e.stopPropagation();
+          }, { passive: true });
+        });
+        speakBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-        }, { passive: true });
-      });
-      speakBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        speakCurrentWord();
-      });
-    }
+          speakCurrentWord();
+        });
+      }
 
-    const savedVoice = localStorage.getItem('fiszki_voice');
-    if (savedVoice) {
-      selectedVoiceUri = savedVoice;
-    }
+      const savedVoice = localStorage.getItem('fiszki_voice');
+      if (savedVoice) {
+        selectedVoiceUri = savedVoice;
+      }
 
-    if ('speechSynthesis' in window) {
-      refreshVoicesList();
-      window.speechSynthesis.onvoiceschanged = () => {
+      if ('speechSynthesis' in window) {
         refreshVoicesList();
-      };
-    }
+        window.speechSynthesis.onvoiceschanged = () => {
+          refreshVoicesList();
+        };
+      }
 
-    const savedCategory = localStorage.getItem('fiszki_category');
-    if (savedCategory) {
-      selectedCategory = savedCategory;
-    }
+      const savedCategory = localStorage.getItem('fiszki_category');
+      if (savedCategory) {
+        selectedCategory = savedCategory;
+      }
 
-    const savedMode = localStorage.getItem('fiszki_mode');
-    if (savedMode && ['smart', 'en-pl', 'pl-en'].includes(savedMode)) {
-      studyMode = savedMode;
-    } else if (savedMode === 'mastered') {
-      selectedCategory = 'MASTERED';
-      studyMode = 'smart';
-    }
+      const savedMode = localStorage.getItem('fiszki_mode');
+      if (savedMode && ['smart', 'en-pl', 'pl-en'].includes(savedMode)) {
+        studyMode = savedMode;
+      } else if (savedMode === 'mastered') {
+        selectedCategory = 'MASTERED';
+        studyMode = 'smart';
+      }
 
-    const saved = localStorage.getItem('fiszki_db');
-    if (saved) {
-      words = JSON.parse(saved);
-      words.forEach(w => {
-        if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
-        if (w.level < 0) w.level = 0;
-        w.rawCategory = typeof w.rawCategory === 'string' ? w.rawCategory : '';
-        w.group = w.group || mapRawCategoryToGroup(w.rawCategory);
-      });
+      const saved = localStorage.getItem('fiszki_db');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          words = parsed;
+          words.forEach(w => {
+            if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
+            if (w.level < 0) w.level = 0;
+            w.rawCategory = typeof w.rawCategory === 'string' ? w.rawCategory : '';
+            w.group = w.group || mapRawCategoryToGroup(w.rawCategory);
+          });
+          syncCategorySelect();
+          syncModeSelect();
+          updateMenuSummary();
+          showStudyScreen();
+          return;
+        }
+      }
+
       syncCategorySelect();
       syncModeSelect();
       updateMenuSummary();
-      showStudyScreen();
-      return;
-    }
 
-    syncCategorySelect();
-    syncModeSelect();
-    updateMenuSummary();
-
-    try {
-      const response = await fetch(WORDS_FILE);
+      const response = await fetch(WORDS_FILE, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
       initFromText(text);
     } catch (err) {
-      document.getElementById('loading-title').innerText = 'Nie udało się pobrać 17Kwords.txt automatycznie';
-      const msg = document.getElementById('loading-msg');
-      msg.style.display = 'block';
-      msg.innerHTML = 'Jeśli otwierasz plik bezpośrednio z dysku (<code>file://</code>), przeglądarka blokuje automatyczne wczytywanie plików. Uruchom przez lokalny serwer / hosting albo wskaż plik ręcznie poniżej:';
-      document.getElementById('fallback-upload').style.display = 'block';
+      showLoadFallback(
+        'Nie udało się wczytać 17Kwords.txt',
+        `Szczegóły: <code>${err && err.message ? err.message : 'błąd odczytu'}</code>.<br>Sprawdź czy plik <code>17Kwords.txt</code> leży obok <code>index.html</code> albo wybierz go ręcznie poniżej:`
+      );
     }
   };
 
@@ -910,3 +922,401 @@
       if (!moved) {
         resetVisuals();
         return;
+      }
+
+      const dir = detectGesture();
+      if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
+        const targetY = Math.min(-240, dy * 1.4 - 90);
+        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015);
+        return;
+      }
+      if (dir === 'good' && dx > SWIPE_THRESHOLD) {
+        const targetX = Math.max(340, dx * 1.45 + 110);
+        triggerSwipeAnswer('good', targetX, dy * 0.4, 14);
+        return;
+      }
+      if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
+        const targetX = Math.min(-340, dx * 1.45 - 110);
+        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14);
+        return;
+      }
+
+      resetVisuals();
+    }
+
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    card.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) {
+        onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }
+    }, { passive: false });
+
+    card.addEventListener('touchend', () => onEnd(), { passive: true });
+    card.addEventListener('touchcancel', () => {
+      tracking = false;
+      card.classList.remove('dragging');
+      resetVisuals();
+    }, { passive: true });
+
+    card.addEventListener('click', () => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
+      if (currentIndex === -1 || isAnimatingOut) return;
+      toggleTranslation();
+    });
+
+    let mouseDown = false;
+    card.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      mouseDown = true;
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      onMove(e.clientX, e.clientY, null);
+    });
+    window.addEventListener('mouseup', () => {
+      if (!mouseDown) return;
+      mouseDown = false;
+      onEnd();
+    });
+  }
+
+  function initFromText(text) {
+    const lines = (text || '').split(/\r?\n/);
+    words = [];
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      const firstComma = trimmed.indexOf(',');
+      if (firstComma === -1) return;
+
+      const en = trimmed.substring(0, firstComma).trim();
+      const rest = trimmed.substring(firstComma + 1).trim();
+      if (!en || !rest) return;
+
+      let rawCategory = '';
+      let pl = rest;
+
+      const secondComma = rest.indexOf(',');
+      if (secondComma > -1) {
+        rawCategory = rest.substring(0, secondComma).trim().toUpperCase();
+        pl = rest.substring(secondComma + 1).trim();
+      }
+
+      const group = mapRawCategoryToGroup(rawCategory);
+
+      if (en && pl) {
+        words.push({ en, pl, rawCategory, group, level: 0, active: false });
+      }
+    });
+
+    if (words.length === 0) {
+      showLoadFallback(
+        'Nie udało się odczytać słówek z 17Kwords.txt',
+        'Plik wygląda na pusty lub ma inny format niż <code>słówko,kategoria,tłumaczenie</code>. Wybierz plik ręcznie poniżej:'
+      );
+      return;
+    }
+
+    syncCategorySelect();
+    syncModeSelect();
+    updateMenuSummary();
+    fillActivePool();
+    saveData();
+    showStudyScreen();
+  }
+
+  document.getElementById('file-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => initFromText(event.target.result);
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  function getCategoryWords(category = selectedCategory) {
+    if (category === 'ALL' || category === 'MASTERED') return words;
+    return words.filter(w => w.group === category);
+  }
+
+  function setCategory(category) {
+    stopSpeech();
+    selectedCategory = category;
+    localStorage.setItem('fiszki_category', category);
+    currentIndex = -1;
+    fillActivePool();
+    saveData();
+    syncCategorySelect();
+    syncModeSelect();
+    updateMenuSummary();
+    pickNextWord();
+  }
+
+  function syncCategorySelect() {
+    const select = document.getElementById('category-select');
+    if (!select) return;
+
+    const validValues = ['ALL', ...CATEGORY_GROUPS, 'MASTERED'];
+    if (!validValues.includes(selectedCategory)) {
+      selectedCategory = 'ALL';
+      localStorage.setItem('fiszki_category', 'ALL');
+    }
+
+    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+
+    select.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = `Wszystkie (${words.length})`;
+    select.appendChild(allOpt);
+
+    CATEGORY_GROUPS.forEach(group => {
+      const count = words.filter(w => w.group === group).length;
+      const opt = document.createElement('option');
+      opt.value = group;
+      opt.textContent = `${group} (${count})`;
+      select.appendChild(opt);
+    });
+
+    const masteredOpt = document.createElement('option');
+    masteredOpt.value = 'MASTERED';
+    masteredOpt.id = 'option-mastered';
+    masteredOpt.textContent = `Tylko opanowane (${masteredCount})`;
+    select.appendChild(masteredOpt);
+
+    select.value = selectedCategory;
+  }
+
+  function setMode(mode) {
+    stopSpeech();
+    if (!['smart', 'en-pl', 'pl-en'].includes(mode)) return;
+    studyMode = mode;
+    localStorage.setItem('fiszki_mode', mode);
+    syncModeSelect();
+    updateMenuSummary();
+    pickNextWord();
+  }
+
+  function syncModeSelect() {
+    const select = document.getElementById('mode-select');
+    if (select) {
+      select.value = studyMode;
+    }
+  }
+
+  function fillActivePool() {
+    if (selectedCategory === 'MASTERED') return;
+
+    const candidates = [];
+    words.forEach((w, index) => {
+      const matchesCat = selectedCategory === 'ALL' || w.group === selectedCategory;
+      if (matchesCat && w.level < MASTERY_LEVEL) {
+        candidates.push(index);
+      }
+    });
+
+    let activeCount = candidates.filter(idx => words[idx].active).length;
+    const inactiveCandidates = candidates.filter(idx => !words[idx].active);
+
+    while (activeCount < ACTIVE_POOL_SIZE && inactiveCandidates.length > 0) {
+      const randPos = Math.floor(Math.random() * inactiveCandidates.length);
+      const chosenIdx = inactiveCandidates.splice(randPos, 1)[0];
+      words[chosenIdx].active = true;
+      activeCount++;
+    }
+  }
+
+  function shouldShowPolishFirst(level) {
+    if (studyMode === 'pl-en') return true;
+    if (studyMode === 'en-pl') return false;
+    if (level >= REVERSE_FROM_LEVEL) {
+      return Math.random() < 0.5;
+    }
+    return false;
+  }
+
+  function showEmptyState(title, message) {
+    stopSpeech();
+    currentIndex = -1;
+    isRevealed = true;
+    document.getElementById('card-level').innerText = `Poziom: -/${MASTERY_LEVEL}`;
+    document.getElementById('card-category').style.display = 'none';
+    document.getElementById('direction-tag').innerText = '';
+    document.getElementById('speak-btn').style.display = 'none';
+    document.getElementById('word-front').innerText = title;
+    document.getElementById('word-back').innerText = message;
+    document.getElementById('word-back').style.visibility = 'visible';
+    document.getElementById('card-hint').style.visibility = 'hidden';
+    document.getElementById('controls-answer').style.display = 'none';
+    updateStats();
+  }
+
+  function pickNextWord() {
+    fillActivePool();
+
+    if (selectedCategory === 'MASTERED') {
+      const masteredPool = words
+        .map((w, index) => ({ ...w, originalIndex: index }))
+        .filter(w => w.level >= MASTERY_LEVEL);
+
+      if (masteredPool.length === 0) {
+        showEmptyState(
+          'Brak opanowanych słówek',
+          `Kliknij lub przesuń w prawo „Umiem” przy słówkach, aby włączyć ich losową powtórkę.`
+        );
+        return;
+      }
+
+      const candidates = masteredPool.length > 1
+        ? masteredPool.filter(w => w.originalIndex !== currentIndex)
+        : masteredPool;
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      currentIndex = chosen.originalIndex;
+      currentReverse = shouldShowPolishFirst(words[currentIndex].level);
+      renderCard();
+      return;
+    }
+
+    const activeWords = words
+      .map((w, index) => ({ ...w, originalIndex: index }))
+      .filter(w => (selectedCategory === 'ALL' || w.group === selectedCategory) && w.active && w.level < MASTERY_LEVEL);
+
+    if (activeWords.length === 0) {
+      showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka w tej kategorii.');
+      return;
+    }
+
+    let weightedPool = [];
+    activeWords.forEach(w => {
+      if (activeWords.length > 1 && w.originalIndex === currentIndex) return;
+
+      const weight = (MASTERY_LEVEL - w.level) + 1;
+      for (let i = 0; i < weight; i++) {
+        weightedPool.push(w.originalIndex);
+      }
+    });
+
+    currentIndex = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+    currentReverse = shouldShowPolishFirst(words[currentIndex].level);
+    renderCard();
+  }
+
+  function applyRevealState() {
+    document.getElementById('word-back').style.visibility = isRevealed ? 'visible' : 'hidden';
+    document.getElementById('card-hint').innerText = isRevealed
+      ? 'Dotknij: ukryj • Przesuń: ← / ↑ / →'
+      : 'Dotknij: tłumaczenie • Przesuń: ← / ↑ / →';
+  }
+
+  function renderCard() {
+    stopSpeech();
+    const word = words[currentIndex];
+    isRevealed = false;
+
+    const frontText = currentReverse ? word.pl : word.en;
+    const backText = currentReverse ? word.en : word.pl;
+    const dirLabel = currentReverse ? 'Polski → Angielski' : 'Angielski → Polski';
+
+    document.getElementById('card-level').innerText = `Poziom znajomości: ${word.level}/${MASTERY_LEVEL}`;
+    const catBadge = document.getElementById('card-category');
+    const labelCat = word.rawCategory || word.group;
+    if (labelCat) {
+      catBadge.innerText = labelCat;
+      catBadge.style.display = 'inline-block';
+    } else {
+      catBadge.style.display = 'none';
+    }
+
+    document.getElementById('direction-tag').innerText = dirLabel;
+    document.getElementById('speak-btn').style.display = 'inline-flex';
+    document.getElementById('word-front').innerText = frontText;
+    document.getElementById('word-back').innerText = backText;
+    document.getElementById('card-hint').style.visibility = 'visible';
+    document.getElementById('controls-answer').style.display = 'grid';
+
+    applyRevealState();
+    updateStats();
+  }
+
+  function toggleTranslation() {
+    if (currentIndex === -1) return;
+    isRevealed = !isRevealed;
+    applyRevealState();
+  }
+
+  function answer(choice) {
+    if (currentIndex === -1) return;
+    const word = words[currentIndex];
+
+    if (choice === 'good') {
+      word.level = MASTERY_LEVEL;
+      word.active = false;
+    } else if (choice === 'almost') {
+      if (selectedCategory === 'MASTERED') {
+        word.level = Math.max(0, MASTERY_LEVEL - 1);
+        word.active = true;
+      } else {
+        word.level = Math.min(MASTERY_LEVEL - 1, word.level + 1);
+        word.active = true;
+      }
+    } else {
+      word.level = 0;
+      word.active = true;
+    }
+
+    saveData();
+    syncCategorySelect();
+    syncModeSelect();
+    pickNextWord();
+  }
+
+  function updateStats() {
+    const masteredCountAll = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    if (selectedCategory === 'MASTERED') {
+      document.getElementById('stat-active').innerText = `Do powtórki: ${masteredCountAll} słów`;
+      document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCountAll} / ${words.length}`;
+      return;
+    }
+
+    const categoryPool = getCategoryWords();
+    const activeCount = categoryPool.filter(w => w.active && w.level < MASTERY_LEVEL).length;
+    const masteredCount = categoryPool.filter(w => w.level >= MASTERY_LEVEL).length;
+    document.getElementById('stat-active').innerText = `W puli: ${activeCount} słów`;
+    document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${categoryPool.length}`;
+  }
+
+  function saveData() {
+    localStorage.setItem('fiszki_db', JSON.stringify(words));
+  }
+
+  function showStudyScreen() {
+    document.getElementById('loading-screen').style.display = 'none';
+    const studyScreen = document.getElementById('study-screen');
+    studyScreen.style.display = 'flex';
+    pickNextWord();
+    snapTopOnIOS();
+    forceLayoutReflow();
+  }
+
+  function resetProgress() {
+    if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 17Kwords.txt od nowa?')) {
+      stopSpeech();
+      localStorage.removeItem('fiszki_db');
+      localStorage.removeItem('fiszki_category');
+      location.reload();
+    }
+  }
+</script>
+</body>
+</html>
