@@ -53,7 +53,7 @@
       flex-shrink: 0;
     }
 
-    /* Rozwijane menu trybu nauki */
+    /* Rozwijane menu trybu nauki i kategorii */
     .mode-bar {
       background: var(--card);
       padding: 8px 12px;
@@ -168,6 +168,10 @@
     .card-top {
       display: flex; flex-direction: column; align-items: center; width: 100%;
     }
+    .card-meta-row {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin-bottom: 6px; flex-wrap: wrap;
+    }
     .card-body {
       flex: 1; width: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: center; overflow-y: auto;
@@ -190,7 +194,11 @@
     }
     .level-badge {
       font-size: 0.74rem; background: #2a2a2a; padding: 3px 10px;
-      border-radius: 12px; color: var(--muted); margin-bottom: 6px;
+      border-radius: 12px; color: var(--muted);
+    }
+    .category-badge {
+      font-size: 0.72rem; background: #263248; padding: 3px 9px;
+      border-radius: 12px; color: #93c5fd; font-weight: 600;
     }
 
     /* Przyciski odpowiedzi */
@@ -235,6 +243,16 @@
 
   <!-- Ekran nauki -->
   <div id="study-screen" style="display:none; flex-direction:column;">
+    <!-- Rozwijane menu wyboru kategorii -->
+    <div class="mode-bar">
+      <label class="mode-label" for="category-select">Kategoria:</label>
+      <div class="select-wrap">
+        <select class="mode-select" id="category-select" onchange="setCategory(this.value)">
+          <option value="ALL">Wszystkie</option>
+        </select>
+      </div>
+    </div>
+
     <!-- Rozwijane menu wyboru trybu -->
     <div class="mode-bar">
       <label class="mode-label" for="mode-select">Tryb:</label>
@@ -260,7 +278,10 @@
         <div class="swipe-badge almost" id="badge-almost">Prawie umiem</div>
 
         <div class="card-top">
-          <div class="level-badge" id="card-level">Poziom: 0/7</div>
+          <div class="card-meta-row">
+            <div class="level-badge" id="card-level">Poziom: 0/7</div>
+            <div class="category-badge" id="card-category" style="display:none;"></div>
+          </div>
           <div class="direction-tag" id="direction-tag">Angielski → Polski</div>
         </div>
         <div class="card-body">
@@ -290,6 +311,7 @@
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
 
   let words = [];
+  let selectedCategory = 'ALL';
   let studyMode = 'smart'; // 'smart' | 'en-pl' | 'pl-en' | 'mastered'
   let currentIndex = -1;
   let currentReverse = false;
@@ -340,6 +362,11 @@
     snapTopOnIOS();
     setupCardGestures();
 
+    const savedCategory = localStorage.getItem('fiszki_category');
+    if (savedCategory) {
+      selectedCategory = savedCategory;
+    }
+
     const savedMode = localStorage.getItem('fiszki_mode');
     if (savedMode && ['smart', 'en-pl', 'pl-en', 'mastered'].includes(savedMode)) {
       studyMode = savedMode;
@@ -351,12 +378,15 @@
       words.forEach(w => {
         if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
         if (w.level < 0) w.level = 0;
+        if (typeof w.category !== 'string') w.category = '';
       });
+      syncCategorySelect();
       syncModeSelect();
       showStudyScreen();
       return;
     }
 
+    syncCategorySelect();
     syncModeSelect();
 
     // Automatyczne pobranie pliku 5000words.txt
@@ -405,7 +435,6 @@
     }
   }
 
-  // Sama poświata i napis bez animacji przesuwania karty (dla dolnych przycisków)
   function submitChoiceWithGlowOnly(choice) {
     if (currentIndex === -1 || isAnimatingOut) return;
     isAnimatingOut = true;
@@ -600,6 +629,7 @@
     });
   }
 
+  // Obsługuje format: slowo, tlumaczenie albo slowo, tlumaczenie, A1/B1/C1
   function initFromText(text) {
     const lines = text.split(/\r?\n/);
     words = [];
@@ -607,27 +637,41 @@
     lines.forEach(line => {
       const trimmed = line.trim();
       if (!trimmed) return;
-      const commaIndex = trimmed.indexOf(',');
-      if (commaIndex > -1) {
-        const en = trimmed.substring(0, commaIndex).trim();
-        const pl = trimmed.substring(commaIndex + 1).trim();
-        if (en && pl) {
-          words.push({ en, pl, level: 0, active: false });
+      const firstComma = trimmed.indexOf(',');
+      if (firstComma === -1) return;
+
+      const en = trimmed.substring(0, firstComma).trim();
+      const rest = trimmed.substring(firstComma + 1).trim();
+      if (!en || !rest) return;
+
+      let pl = rest;
+      let category = '';
+
+      const secondComma = rest.lastIndexOf(',');
+      if (secondComma > -1) {
+        const maybeCategory = rest.substring(secondComma + 1).trim().toUpperCase();
+        if (/^[A-C][12]$/.test(maybeCategory)) {
+          category = maybeCategory;
+          pl = rest.substring(0, secondComma).trim();
         }
+      }
+
+      if (en && pl) {
+        words.push({ en, pl, category, level: 0, active: false });
       }
     });
 
     if (words.length === 0) {
-      alert('Plik 5000words.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie).');
+      alert('Plik 5000words.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie[, kategoria]).');
       return;
     }
 
+    syncCategorySelect();
     fillActivePool();
     saveData();
     showStudyScreen();
   }
 
-  // Awaryjne ręczne wskazanie pliku (gdy otwierane bez serwera HTTP)
   document.getElementById('file-input').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -635,6 +679,59 @@
     reader.onload = (event) => initFromText(event.target.result);
     reader.readAsText(file, 'UTF-8');
   });
+
+  function getCategoryWords(category = selectedCategory) {
+    if (category === 'ALL') return words;
+    return words.filter(w => w.category === category);
+  }
+
+  function setCategory(category) {
+    selectedCategory = category;
+    localStorage.setItem('fiszki_category', category);
+    currentIndex = -1;
+    fillActivePool();
+    saveData();
+    syncCategorySelect();
+    syncModeSelect();
+    pickNextWord();
+  }
+
+  function syncCategorySelect() {
+    const select = document.getElementById('category-select');
+    if (!select) return;
+
+    const preferredOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const foundCategories = Array.from(new Set(words.map(w => w.category).filter(Boolean)));
+    foundCategories.sort((a, b) => {
+      const idxA = preferredOrder.indexOf(a);
+      const idxB = preferredOrder.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b);
+    });
+
+    if (selectedCategory !== 'ALL' && !foundCategories.includes(selectedCategory)) {
+      selectedCategory = 'ALL';
+      localStorage.setItem('fiszki_category', 'ALL');
+    }
+
+    select.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = `Wszystkie (${words.length})`;
+    select.appendChild(allOpt);
+
+    foundCategories.forEach(cat => {
+      const count = words.filter(w => w.category === cat).length;
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = `${cat} (${count})`;
+      select.appendChild(opt);
+    });
+
+    select.value = selectedCategory;
+  }
 
   function setMode(mode) {
     studyMode = mode;
@@ -648,20 +745,32 @@
     if (select) {
       select.value = studyMode;
     }
-    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    const categoryPool = getCategoryWords();
+    const masteredCount = categoryPool.filter(w => w.level >= MASTERY_LEVEL).length;
     const masteredOption = document.getElementById('option-mastered');
     if (masteredOption) {
       masteredOption.textContent = `Tylko opanowane (${masteredCount})`;
     }
   }
 
+  // Losowe dobieranie słówek z całej wybranej kategorii zamiast od początku listy
   function fillActivePool() {
-    let activeCount = words.filter(w => w.active && w.level < MASTERY_LEVEL).length;
-    for (let i = 0; i < words.length && activeCount < ACTIVE_POOL_SIZE; i++) {
-      if (!words[i].active && words[i].level < MASTERY_LEVEL) {
-        words[i].active = true;
-        activeCount++;
+    const candidates = [];
+    words.forEach((w, index) => {
+      const matchesCat = selectedCategory === 'ALL' || w.category === selectedCategory;
+      if (matchesCat && w.level < MASTERY_LEVEL) {
+        candidates.push(index);
       }
+    });
+
+    let activeCount = candidates.filter(idx => words[idx].active).length;
+    const inactiveCandidates = candidates.filter(idx => !words[idx].active);
+
+    while (activeCount < ACTIVE_POOL_SIZE && inactiveCandidates.length > 0) {
+      const randPos = Math.floor(Math.random() * inactiveCandidates.length);
+      const chosenIdx = inactiveCandidates.splice(randPos, 1)[0];
+      words[chosenIdx].active = true;
+      activeCount++;
     }
   }
 
@@ -678,6 +787,7 @@
     currentIndex = -1;
     isRevealed = true;
     document.getElementById('card-level').innerText = `Poziom: -/${MASTERY_LEVEL}`;
+    document.getElementById('card-category').style.display = 'none';
     document.getElementById('direction-tag').innerText = '';
     document.getElementById('word-front').innerText = title;
     document.getElementById('word-back').innerText = message;
@@ -693,12 +803,12 @@
     if (studyMode === 'mastered') {
       const masteredPool = words
         .map((w, index) => ({ ...w, originalIndex: index }))
-        .filter(w => w.level >= MASTERY_LEVEL);
+        .filter(w => (selectedCategory === 'ALL' || w.category === selectedCategory) && w.level >= MASTERY_LEVEL);
 
       if (masteredPool.length === 0) {
         showEmptyState(
           'Brak opanowanych słówek',
-          `Kliknij lub przesuń w prawo „Umiem” przy słówkach (od razu otrzymają ${MASTERY_LEVEL}/${MASTERY_LEVEL}), aby włączyć ich losową powtórkę.`
+          `Kliknij lub przesuń w prawo „Umiem” przy słówkach w tej kategorii, aby włączyć ich losową powtórkę.`
         );
         return;
       }
@@ -716,10 +826,10 @@
 
     const activeWords = words
       .map((w, index) => ({ ...w, originalIndex: index }))
-      .filter(w => w.active && w.level < MASTERY_LEVEL);
+      .filter(w => (selectedCategory === 'ALL' || w.category === selectedCategory) && w.active && w.level < MASTERY_LEVEL);
 
     if (activeWords.length === 0) {
-      showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka z listy.');
+      showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka w tej kategorii.');
       return;
     }
 
@@ -754,6 +864,14 @@
     const dirLabel = currentReverse ? 'Polski → Angielski' : 'Angielski → Polski';
 
     document.getElementById('card-level').innerText = `Poziom znajomości: ${word.level}/${MASTERY_LEVEL}`;
+    const catBadge = document.getElementById('card-category');
+    if (word.category) {
+      catBadge.innerText = word.category;
+      catBadge.style.display = 'inline-block';
+    } else {
+      catBadge.style.display = 'none';
+    }
+
     document.getElementById('direction-tag').innerText = dirLabel;
     document.getElementById('word-front').innerText = frontText;
     document.getElementById('word-back').innerText = backText;
@@ -797,11 +915,12 @@
   }
 
   function updateStats() {
-    const activeCount = words.filter(w => w.active && w.level < MASTERY_LEVEL).length;
-    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    const categoryPool = getCategoryWords();
+    const activeCount = categoryPool.filter(w => w.active && w.level < MASTERY_LEVEL).length;
+    const masteredCount = categoryPool.filter(w => w.level >= MASTERY_LEVEL).length;
     document.getElementById('stat-active').innerText =
       studyMode === 'mastered' ? `Do powtórki: ${masteredCount} słów` : `W puli: ${activeCount} słów`;
-    document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${words.length}`;
+    document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${categoryPool.length}`;
   }
 
   function saveData() {
@@ -820,6 +939,7 @@
   function resetProgress() {
     if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 5000words.txt od nowa?')) {
       localStorage.removeItem('fiszki_db');
+      localStorage.removeItem('fiszki_category');
       location.reload();
     }
   }
