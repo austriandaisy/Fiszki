@@ -803,7 +803,6 @@
           class="modal-input"
           placeholder='wpisz 1 lub więcej oddzielając "/"'
           autocomplete="off"
-          required
         >
       </div>
 
@@ -846,6 +845,7 @@
   let words = [];
   let ttTickets = [];
   let activeTicketSourceEn = '';
+  let clearedWordByButton = false;
   let selectedCategory = 'ALL';
   let studyMode = 'smart';
   let selectedVoiceUri = 'AUTO';
@@ -864,15 +864,17 @@
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
       return parsed
-        .filter(item => item && typeof item.word === 'string' && Array.isArray(item.translations))
+        .filter(item => item && typeof item.word === 'string' && (Array.isArray(item.translations) || Array.isArray(item.wordVariants)))
         .map(item => ({
           word: item.word.trim(),
           wordVariants: Array.isArray(item.wordVariants)
             ? item.wordVariants.map(v => String(v).trim()).filter(Boolean)
             : [],
-          translations: item.translations.map(t => String(t).trim()).filter(Boolean)
+          translations: Array.isArray(item.translations)
+            ? item.translations.map(t => String(t).trim()).filter(Boolean)
+            : []
         }))
-        .filter(item => item.word && item.translations.length > 0);
+        .filter(item => item.word && (item.translations.length > 0 || item.wordVariants.length > 0));
     } catch (_) {
       return [];
     }
@@ -890,8 +892,11 @@
     const variantsSuffix = Array.isArray(entry.wordVariants) && entry.wordVariants.length > 0
       ? ` (${entry.wordVariants.map(escapeQuotedValue).join(',')})`
       : '';
-    const translationsText = entry.translations.map(escapeQuotedValue).join(', ');
-    return `${entry.word}${variantsSuffix} - ${translationsText}`;
+    if (Array.isArray(entry.translations) && entry.translations.length > 0) {
+      const translationsText = entry.translations.map(escapeQuotedValue).join(', ');
+      return `${entry.word}${variantsSuffix} - ${translationsText}`;
+    }
+    return `${entry.word}${variantsSuffix}`;
   }
 
   function formatTTTranslateContent() {
@@ -930,6 +935,7 @@
     setSubmenuOpen(false);
     stopSpeech();
     setTicketStatusMessage('');
+    clearedWordByButton = false;
 
     const wordInput = document.getElementById('ticket-word-input');
     const trInput = document.getElementById('ticket-translation-input');
@@ -963,6 +969,7 @@
   }
 
   function clearTicketWord() {
+    clearedWordByButton = true;
     activeTicketSourceEn = '';
     const wordInput = document.getElementById('ticket-word-input');
     const noteEl = document.getElementById('ticket-current-tr');
@@ -995,20 +1002,17 @@
       wordInput.focus();
       return;
     }
-    if (!proposals.length) {
+
+    const hadSourceWord = Boolean(activeTicketSourceEn);
+    const wordWasChangedByUser = hadSourceWord && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase();
+
+    if (!wordWasChangedByUser && !proposals.length) {
       setTicketStatusMessage('Wpisz poprawne tłumaczenie.', true);
       trInput.focus();
       return;
     }
 
-    let targetWord = enteredWord;
-    let wordCorrection = '';
-
-    if (activeTicketSourceEn && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase()) {
-      targetWord = activeTicketSourceEn;
-      wordCorrection = enteredWord;
-    }
-
+    const targetWord = wordWasChangedByUser ? enteredWord : enteredWord;
     const normalizedKey = targetWord.toLowerCase();
     let existing = ttTickets.find(item => item.word.toLowerCase() === normalizedKey);
 
@@ -1020,12 +1024,16 @@
     if (!Array.isArray(existing.wordVariants)) {
       existing.wordVariants = [];
     }
+    if (!Array.isArray(existing.translations)) {
+      existing.translations = [];
+    }
 
     let addedCount = 0;
-    if (wordCorrection) {
-      const existsVar = existing.wordVariants.some(v => v.toLowerCase() === wordCorrection.toLowerCase());
+
+    if (wordWasChangedByUser) {
+      const existsVar = existing.wordVariants.some(v => v.toLowerCase() === enteredWord.toLowerCase());
       if (!existsVar) {
-        existing.wordVariants.push(wordCorrection);
+        existing.wordVariants.push(enteredWord);
         addedCount++;
       }
     }
@@ -1038,6 +1046,8 @@
       }
     });
 
+    clearedWordByButton = false;
+    activeTicketSourceEn = enteredWord;
     saveTickets();
     renderTicketPreview();
     trInput.value = '';
