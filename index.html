@@ -33,7 +33,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 44px 18px 32px;
+      padding: 68px 18px 32px;
     }
     .container {
       width: 100%;
@@ -313,6 +313,7 @@
     window.scrollTo(0, 0);
     setTimeout(() => window.scrollTo(0, 0), 120);
     setTimeout(() => window.scrollTo(0, 0), 350);
+    setTimeout(() => window.scrollTo(0, 0), 600);
   }
 
   function scheduleScrollTopFix() {
@@ -322,7 +323,7 @@
         window.scrollTo(0, 0);
       }
       forceLayoutReflow();
-    }, 180);
+    }, 220);
   }
 
   window.addEventListener('pageshow', () => {
