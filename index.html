@@ -249,6 +249,10 @@
       <div class="select-wrap">
         <select class="mode-select" id="category-select" onchange="setCategory(this.value)">
           <option value="ALL">Wszystkie</option>
+          <option value="A1/A2">A1/A2</option>
+          <option value="B1/B2">B1/B2</option>
+          <option value="C1/C2">C1/C2</option>
+          <option value="SPEC">SPEC</option>
         </select>
       </div>
     </div>
@@ -309,6 +313,7 @@
   const ACTIVE_POOL_SIZE = 15; // Ile słówek naraz jest w aktywnej rotacji
   const MASTERY_LEVEL = 7;     // Poziom opanowania (0..7)
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
+  const CATEGORY_GROUPS = ['A1/A2', 'B1/B2', 'C1/C2', 'SPEC'];
 
   let words = [];
   let selectedCategory = 'ALL';
@@ -319,6 +324,15 @@
   let isAnimatingOut = false;
   let suppressNextClick = false;
   let scrollResetTimer = null;
+
+  function mapRawCategoryToGroup(rawCat) {
+    const clean = (rawCat || '').trim().toUpperCase();
+    if (clean === 'A1' || clean === 'A2') return 'A1/A2';
+    if (clean === 'B1' || clean === 'B2') return 'B1/B2';
+    if (clean === 'C1' || clean === 'C2') return 'C1/C2';
+    if (clean === 'SPEC') return 'SPEC';
+    return '';
+  }
 
   function forceLayoutReflow() {
     const el = document.querySelector('.container');
@@ -378,7 +392,8 @@
       words.forEach(w => {
         if (w.level > MASTERY_LEVEL) w.level = MASTERY_LEVEL;
         if (w.level < 0) w.level = 0;
-        if (typeof w.category !== 'string') w.category = '';
+        w.rawCategory = typeof w.rawCategory === 'string' ? w.rawCategory : '';
+        w.group = w.group || mapRawCategoryToGroup(w.rawCategory);
       });
       syncCategorySelect();
       syncModeSelect();
@@ -629,7 +644,7 @@
     });
   }
 
-  // Obsługuje format: slowo, tlumaczenie albo slowo, tlumaczenie, A1/B1/C1
+  // Format linii: slowo,kategoria,tlumaczenie (np. after,A1,po)
   function initFromText(text) {
     const lines = text.split(/\r?\n/);
     words = [];
@@ -637,6 +652,7 @@
     lines.forEach(line => {
       const trimmed = line.trim();
       if (!trimmed) return;
+
       const firstComma = trimmed.indexOf(',');
       if (firstComma === -1) return;
 
@@ -644,25 +660,24 @@
       const rest = trimmed.substring(firstComma + 1).trim();
       if (!en || !rest) return;
 
+      let rawCategory = '';
       let pl = rest;
-      let category = '';
 
-      const secondComma = rest.lastIndexOf(',');
+      const secondComma = rest.indexOf(',');
       if (secondComma > -1) {
-        const maybeCategory = rest.substring(secondComma + 1).trim().toUpperCase();
-        if (/^[A-C][12]$/.test(maybeCategory)) {
-          category = maybeCategory;
-          pl = rest.substring(0, secondComma).trim();
-        }
+        rawCategory = rest.substring(0, secondComma).trim().toUpperCase();
+        pl = rest.substring(secondComma + 1).trim();
       }
 
+      const group = mapRawCategoryToGroup(rawCategory);
+
       if (en && pl) {
-        words.push({ en, pl, category, level: 0, active: false });
+        words.push({ en, pl, rawCategory, group, level: 0, active: false });
       }
     });
 
     if (words.length === 0) {
-      alert('Plik 17Kwords.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie[, kategoria]).');
+      alert('Plik 17Kwords.txt jest pusty lub ma zły format (wymagany: słówko,kategoria,tłumaczenie).');
       return;
     }
 
@@ -682,7 +697,7 @@
 
   function getCategoryWords(category = selectedCategory) {
     if (category === 'ALL') return words;
-    return words.filter(w => w.category === category);
+    return words.filter(w => w.group === category);
   }
 
   function setCategory(category) {
@@ -700,18 +715,8 @@
     const select = document.getElementById('category-select');
     if (!select) return;
 
-    const preferredOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-    const foundCategories = Array.from(new Set(words.map(w => w.category).filter(Boolean)));
-    foundCategories.sort((a, b) => {
-      const idxA = preferredOrder.indexOf(a);
-      const idxB = preferredOrder.indexOf(b);
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return a.localeCompare(b);
-    });
-
-    if (selectedCategory !== 'ALL' && !foundCategories.includes(selectedCategory)) {
+    const validValues = ['ALL', ...CATEGORY_GROUPS];
+    if (!validValues.includes(selectedCategory)) {
       selectedCategory = 'ALL';
       localStorage.setItem('fiszki_category', 'ALL');
     }
@@ -722,11 +727,11 @@
     allOpt.textContent = `Wszystkie (${words.length})`;
     select.appendChild(allOpt);
 
-    foundCategories.forEach(cat => {
-      const count = words.filter(w => w.category === cat).length;
+    CATEGORY_GROUPS.forEach(group => {
+      const count = words.filter(w => w.group === group).length;
       const opt = document.createElement('option');
-      opt.value = cat;
-      opt.textContent = `${cat} (${count})`;
+      opt.value = group;
+      opt.textContent = `${group} (${count})`;
       select.appendChild(opt);
     });
 
@@ -753,11 +758,10 @@
     }
   }
 
-  // Losowe dobieranie słówek z całej wybranej kategorii zamiast od początku listy
   function fillActivePool() {
     const candidates = [];
     words.forEach((w, index) => {
-      const matchesCat = selectedCategory === 'ALL' || w.category === selectedCategory;
+      const matchesCat = selectedCategory === 'ALL' || w.group === selectedCategory;
       if (matchesCat && w.level < MASTERY_LEVEL) {
         candidates.push(index);
       }
@@ -803,7 +807,7 @@
     if (studyMode === 'mastered') {
       const masteredPool = words
         .map((w, index) => ({ ...w, originalIndex: index }))
-        .filter(w => (selectedCategory === 'ALL' || w.category === selectedCategory) && w.level >= MASTERY_LEVEL);
+        .filter(w => (selectedCategory === 'ALL' || w.group === selectedCategory) && w.level >= MASTERY_LEVEL);
 
       if (masteredPool.length === 0) {
         showEmptyState(
@@ -826,7 +830,7 @@
 
     const activeWords = words
       .map((w, index) => ({ ...w, originalIndex: index }))
-      .filter(w => (selectedCategory === 'ALL' || w.category === selectedCategory) && w.active && w.level < MASTERY_LEVEL);
+      .filter(w => (selectedCategory === 'ALL' || w.group === selectedCategory) && w.active && w.level < MASTERY_LEVEL);
 
     if (activeWords.length === 0) {
       showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka w tej kategorii.');
@@ -865,8 +869,9 @@
 
     document.getElementById('card-level').innerText = `Poziom znajomości: ${word.level}/${MASTERY_LEVEL}`;
     const catBadge = document.getElementById('card-category');
-    if (word.category) {
-      catBadge.innerText = word.category;
+    const labelCat = word.rawCategory || word.group;
+    if (labelCat) {
+      catBadge.innerText = labelCat;
       catBadge.style.display = 'inline-block';
     } else {
       catBadge.style.display = 'none';
