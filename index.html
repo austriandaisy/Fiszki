@@ -53,7 +53,7 @@
       flex-shrink: 0;
     }
 
-    /* Rozwijane menu trybu nauki i kategorii */
+    /* Rozwijane menu trybu nauki, kategorii i głosu */
     .mode-bar {
       background: var(--card);
       padding: 8px 12px;
@@ -303,6 +303,16 @@
       </div>
     </div>
 
+    <!-- Rozwijane menu wyboru głosu lektora -->
+    <div class="mode-bar">
+      <label class="mode-label" for="voice-select">Głos:</label>
+      <div class="select-wrap">
+        <select class="mode-select" id="voice-select" onchange="setVoice(this.value)">
+          <option value="AUTO">Automatyczny (najlepszy)</option>
+        </select>
+      </div>
+    </div>
+
     <div class="stats">
       <span id="stat-active">W puli: 0</span>
       <span id="stat-mastered">Opanowane: 0 / 0</span>
@@ -350,10 +360,13 @@
   const MASTERY_LEVEL = 7;     // Poziom opanowania (0..7)
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
   const CATEGORY_GROUPS = ['A1/A2', 'B1/B2', 'C1/C2', 'SPEC'];
+  const SPEECH_RATE = 0.84;    // Delikatnie spowolnione tempo dla większej wyrazistości
 
   let words = [];
   let selectedCategory = 'ALL';
   let studyMode = 'smart'; // 'smart' | 'en-pl' | 'pl-en' | 'mastered'
+  let selectedVoiceUri = 'AUTO';
+  let availableVoices = [];
   let currentIndex = -1;
   let currentReverse = false;
   let isRevealed = false;
@@ -369,22 +382,89 @@
     if (btn) btn.classList.remove('speaking');
   }
 
+  function refreshVoicesList() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+
+    availableVoices = voices;
+    const select = document.getElementById('voice-select');
+    if (!select) return;
+
+    const currentValue = selectedVoiceUri;
+    select.innerHTML = '';
+
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'AUTO';
+    autoOpt.textContent = 'Automatyczny (najlepszy)';
+    select.appendChild(autoOpt);
+
+    // Najpierw głosy angielskie i polskie, potem pozostałe
+    const sorted = [...voices].sort((a, b) => {
+      const aLang = (a.lang || '').toLowerCase();
+      const bLang = (b.lang || '').toLowerCase();
+      const aScore = aLang.startsWith('en') ? 0 : aLang.startsWith('pl') ? 1 : 2;
+      const bScore = bLang.startsWith('en') ? 0 : bLang.startsWith('pl') ? 1 : 2;
+      if (aScore !== bScore) return aScore - bScore;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+
+    sorted.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.voiceURI || v.name;
+      const langTag = v.lang ? ` (${v.lang})` : '';
+      opt.textContent = `${v.name}${langTag}`;
+      select.appendChild(opt);
+    });
+
+    const exists = Array.from(select.options).some(o => o.value === currentValue);
+    select.value = exists ? currentValue : 'AUTO';
+  }
+
+  function setVoice(voiceId) {
+    selectedVoiceUri = voiceId || 'AUTO';
+    localStorage.setItem('fiszki_voice', selectedVoiceUri);
+    stopSpeech();
+  }
+
+  function pickVoiceForLang(langCode) {
+    const voices = ('speechSynthesis' in window ? window.speechSynthesis.getVoices() : null) || availableVoices || [];
+    if (!voices.length) return null;
+
+    const prefix = (langCode || 'en').split('-')[0].toLowerCase();
+
+    if (selectedVoiceUri && selectedVoiceUri !== 'AUTO') {
+      const chosen = voices.find(v => (v.voiceURI || v.name) === selectedVoiceUri);
+      if (chosen) {
+        const chosenPrefix = (chosen.lang || '').split('-')[0].toLowerCase();
+        // Jeśli wybrany głos pasuje do języka mówionego słowa, użyj go
+        if (chosenPrefix === prefix) return chosen;
+      }
+    }
+
+    const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (!matching.length) return null;
+
+    // Preferuj głosy lokalne/wyraźniejsze (często w iOS np. Samantha, Daniel, Zosia itp.)
+    const localVoice = matching.find(v => v.localService);
+    return localVoice || matching[0];
+  }
+
   function speakCurrentWord() {
     if (currentIndex === -1 || !('speechSynthesis' in window)) return;
+    refreshVoicesList();
+
     const word = words[currentIndex];
     let textToSpeak = '';
     let lang = 'en-US';
 
     if (!currentReverse) {
-      // Przód po angielsku
       textToSpeak = word.en;
       lang = 'en-US';
     } else if (isRevealed) {
-      // Odwrócona fiszka (PL -> EN) po odkryciu wymawia angielskie słówko
       textToSpeak = word.en;
       lang = 'en-US';
     } else {
-      // Odwrócona fiszka (PL -> EN) przed odkryciem wymawia polskie słowo
       textToSpeak = word.pl.split('/')[0].trim();
       lang = 'pl-PL';
     }
@@ -394,12 +474,12 @@
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.lang = lang;
-    utterance.rate = 0.95;
+    utterance.rate = SPEECH_RATE;
 
-    const voices = window.speechSynthesis.getVoices();
-    const matchingVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.split('-')[0]));
-    if (matchingVoice) {
-      utterance.voice = matchingVoice;
+    const voice = pickVoiceForLang(lang);
+    if (voice) {
+      utterance.voice = voice;
+      if (voice.lang) utterance.lang = voice.lang;
     }
 
     const btn = document.getElementById('speak-btn');
@@ -480,8 +560,16 @@
       });
     }
 
+    const savedVoice = localStorage.getItem('fiszki_voice');
+    if (savedVoice) {
+      selectedVoiceUri = savedVoice;
+    }
+
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
+      refreshVoicesList();
+      window.speechSynthesis.onvoiceschanged = () => {
+        refreshVoicesList();
+      };
     }
 
     const savedCategory = localStorage.getItem('fiszki_category');
