@@ -368,15 +368,19 @@
       color: var(--text);
       border: 1px solid #3d3d45;
       border-radius: 11px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
+      padding: 10px 11px;
+      font-size: 0.82rem;
       outline: none;
+    }
+    .modal-input::placeholder {
+      font-size: 0.78rem;
+      color: #8c8c96;
     }
     .modal-input:focus {
       border-color: var(--accent);
     }
     .current-tr-note {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       margin-top: 5px;
     }
@@ -797,7 +801,7 @@
           type="text"
           id="ticket-translation-input"
           class="modal-input"
-          placeholder='wpisz jedno lub kilka poprawnych tlumaczen oddzielajac "/"'
+          placeholder='wpisz 1 lub więcej oddzielając "/"'
           autocomplete="off"
           required
         >
@@ -841,6 +845,7 @@
 
   let words = [];
   let ttTickets = [];
+  let activeTicketSourceEn = '';
   let selectedCategory = 'ALL';
   let studyMode = 'smart';
   let selectedVoiceUri = 'AUTO';
@@ -862,6 +867,9 @@
         .filter(item => item && typeof item.word === 'string' && Array.isArray(item.translations))
         .map(item => ({
           word: item.word.trim(),
+          wordVariants: Array.isArray(item.wordVariants)
+            ? item.wordVariants.map(v => String(v).trim()).filter(Boolean)
+            : [],
           translations: item.translations.map(t => String(t).trim()).filter(Boolean)
         }))
         .filter(item => item.word && item.translations.length > 0);
@@ -878,11 +886,17 @@
     return `"${String(val).replace(/"/g, '\\"')}"`;
   }
 
+  function formatTTTicketLine(entry) {
+    const variantsSuffix = Array.isArray(entry.wordVariants) && entry.wordVariants.length > 0
+      ? ` (${entry.wordVariants.map(escapeQuotedValue).join(',')})`
+      : '';
+    const translationsText = entry.translations.map(escapeQuotedValue).join(', ');
+    return `${entry.word}${variantsSuffix} - ${translationsText}`;
+  }
+
   function formatTTTranslateContent() {
     if (!ttTickets.length) return '';
-    return ttTickets
-      .map(entry => `${entry.word} - ${entry.translations.map(escapeQuotedValue).join(', ')}`)
-      .join('\n');
+    return ttTickets.map(formatTTTicketLine).join('\n');
   }
 
   function setTicketStatusMessage(text, isError = false) {
@@ -923,9 +937,11 @@
 
     if (currentIndex !== -1 && words[currentIndex]) {
       const w = words[currentIndex];
+      activeTicketSourceEn = w.en;
       wordInput.value = w.en;
       noteEl.textContent = `Obecne tłumaczenie w bazie: ${w.pl}`;
     } else {
+      activeTicketSourceEn = '';
       wordInput.value = '';
       noteEl.textContent = '';
     }
@@ -970,10 +986,10 @@
     const wordInput = document.getElementById('ticket-word-input');
     const trInput = document.getElementById('ticket-translation-input');
 
-    const rawWord = (wordInput.value || '').trim();
+    const enteredWord = (wordInput.value || '').trim();
     const proposals = parseProposedTranslations(trInput.value);
 
-    if (!rawWord) {
+    if (!enteredWord) {
       setTicketStatusMessage('Wpisz słowo do poprawy.', true);
       wordInput.focus();
       return;
@@ -984,15 +1000,43 @@
       return;
     }
 
-    const normalizedKey = rawWord.toLowerCase();
+    let targetWord = enteredWord;
+    let wordCorrection = '';
+
+    if (activeTicketSourceEn && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase()) {
+      targetWord = activeTicketSourceEn;
+      wordCorrection = enteredWord;
+    } else {
+      const matchedByVariant = ttTickets.find(item =>
+        Array.isArray(item.wordVariants) &&
+        item.wordVariants.some(v => v.toLowerCase() === enteredWord.toLowerCase())
+      );
+      if (matchedByVariant) {
+        targetWord = matchedByVariant.word;
+      }
+    }
+
+    const normalizedKey = targetWord.toLowerCase();
     let existing = ttTickets.find(item => item.word.toLowerCase() === normalizedKey);
 
     if (!existing) {
-      existing = { word: rawWord, translations: [] };
+      existing = { word: targetWord, wordVariants: [], translations: [] };
       ttTickets.push(existing);
     }
 
+    if (!Array.isArray(existing.wordVariants)) {
+      existing.wordVariants = [];
+    }
+
     let addedCount = 0;
+    if (wordCorrection) {
+      const existsVar = existing.wordVariants.some(v => v.toLowerCase() === wordCorrection.toLowerCase());
+      if (!existsVar) {
+        existing.wordVariants.push(wordCorrection);
+        addedCount++;
+      }
+    }
+
     proposals.forEach(prop => {
       const existsTr = existing.translations.some(t => t.toLowerCase() === prop.toLowerCase());
       if (!existsTr) {
@@ -1008,7 +1052,7 @@
     if (addedCount > 0) {
       setTicketStatusMessage(`Wysłano ticket dla "${existing.word}".`);
     } else {
-      setTicketStatusMessage(`To tłumaczenie jest już dopisane do "${existing.word}".`);
+      setTicketStatusMessage(`Ten wpis jest już zapisany przy "${existing.word}".`);
     }
   }
 
