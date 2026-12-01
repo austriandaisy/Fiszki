@@ -165,6 +165,144 @@
       pointer-events: none;
     }
 
+    .help-menu-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #242936;
+      color: var(--text);
+      border: 1px solid #384461;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .help-menu-btn:active {
+      background: #2c3344;
+      border-color: var(--accent);
+    }
+    .help-menu-badge {
+      font-size: 0.75rem;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Okno pomocy "Jak to działa / jak grać?" */
+    .help-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      z-index: 100;
+    }
+    .help-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .help-modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #1c1c1f;
+      border: 1px solid #38383e;
+      border-radius: 18px;
+      padding: 20px 18px 18px;
+      text-align: left;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .help-backdrop.open .help-modal {
+      transform: translateY(0) scale(1);
+    }
+    .help-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .help-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .help-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #3a3a40;
+      background: #27272c;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .help-section {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2b2b30;
+    }
+    .help-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 14px;
+      padding-bottom: 0;
+    }
+    .help-section h4 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .help-section p, .help-section li {
+      margin: 0 0 5px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #d4d4d8;
+    }
+    .help-section ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+    .tag-bad { color: #fca5a5; font-weight: 700; }
+    .tag-almost { color: #fcd34d; font-weight: 700; }
+    .tag-good { color: #86efac; font-weight: 700; }
+    .help-ok-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: var(--accent);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* Pasek statystyk */
     .stats {
       display: flex; justify-content: space-between; font-size: 0.82rem;
@@ -402,6 +540,11 @@
             </select>
           </div>
         </div>
+
+        <button type="button" class="help-menu-btn" onclick="openHelpModal(event)">
+          <span>Jak to działa / jak grać?</span>
+          <span class="help-menu-badge">Pomoc</span>
+        </button>
       </div>
     </div>
 
@@ -446,6 +589,42 @@
   </div>
 </div>
 
+<!-- Okno instrukcji "Jak to działa / jak grać?" -->
+<div class="help-backdrop" id="help-backdrop" onclick="closeHelpModal(event)">
+  <div class="help-modal" onclick="event.stopPropagation()">
+    <div class="help-header">
+      <h3 class="help-title">Jak to działa / jak grać?</h3>
+      <button type="button" class="help-close-btn" onclick="closeHelpModal()" aria-label="Zamknij">✕</button>
+    </div>
+
+    <div class="help-section">
+      <h4>Podstawy rozgrywki</h4>
+      <p>Uczysz się w aktywnej puli <strong>15 słówek</strong> naraz. Każde słówko ma poziom znajomości od <strong>0/7</strong> do <strong>7/7</strong>. Im niższy poziom, tym częściej słówko wraca w losowaniu.</p>
+      <p>Dotknięcie fiszki odkrywa lub ukrywa tłumaczenie. Przycisk <strong>🔊</strong> wymawia słówko z delikatnym spowolnieniem.</p>
+    </div>
+
+    <div class="help-section">
+      <h4>Przyciski i przesunięcia (← / ↑ / →)</h4>
+      <ul>
+        <li><span class="tag-bad">Nie umiem</span> (przesuń w lewo <strong>←</strong>): zeruje poziom do <strong>0/7</strong> i zostawia słówko w aktywnej puli do częstszych powtórek.</li>
+        <li><span class="tag-almost">Prawie umiem</span> (przesuń w górę <strong>↑</strong>): podbija poziom o <strong>+1</strong> (maksymalnie do <strong>6/7</strong> w toku nauki), ale słówko zostaje w puli, żeby jeszcze je utrwalić.</li>
+        <li><span class="tag-good">Umiem</span> (przesuń w prawo <strong>→</strong>): ustawia poziom <strong>7/7</strong>, wyjmuje słówko z aktywnej puli i dobiera nowe z bazy, a samo słówko trafia do <strong>Tylko opanowane</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="help-section">
+      <h4>Tryby, kategorie i głos</h4>
+      <ul>
+        <li><strong>Kategoria:</strong> filtruje słówka (np. A1/A2, B1/B2, C1/C2, SPEC), a na samym dole pozwala przełączyć się na powtórkę opanowanych słówek.</li>
+        <li><strong>Tryb:</strong> w trybie <em>Inteligentny</em> od poziomu 3/7 zaczynają pojawiać się również fiszki <strong>PL → EN</strong>. Możesz też wymusić samo <em>EN → PL</em> lub <em>PL → EN</em>.</li>
+        <li><strong>Głos:</strong> pozwala wybrać dostępny w urządzeniu głos syntezatora mowy.</li>
+      </ul>
+    </div>
+
+    <button type="button" class="help-ok-btn" onclick="closeHelpModal()">Wróć do nauki</button>
+  </div>
+</div>
+
 <script>
   const WORDS_FILE = '17Kwords.txt';
   const ACTIVE_POOL_SIZE = 15;
@@ -465,6 +644,26 @@
   let isAnimatingOut = false;
   let suppressNextClick = false;
   let scrollResetTimer = null;
+
+  function openHelpModal(event) {
+    if (event) event.stopPropagation();
+    setSubmenuOpen(false);
+    const backdrop = document.getElementById('help-backdrop');
+    if (backdrop) backdrop.classList.add('open');
+  }
+
+  function closeHelpModal(event) {
+    if (event) event.stopPropagation();
+    const backdrop = document.getElementById('help-backdrop');
+    if (backdrop) backdrop.classList.remove('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeHelpModal();
+      setSubmenuOpen(false);
+    }
+  });
 
   function showLoadFallback(titleText, detailsHtml) {
     document.getElementById('study-screen').style.display = 'none';
