@@ -297,13 +297,27 @@
   let isAnimatingOut = false;
   let suppressNextClick = false;
 
+  function forceLayoutReflow() {
+    const el = document.querySelector('.container');
+    if (!el) return;
+    el.style.opacity = '0.99';
+    void el.offsetHeight;
+    requestAnimationFrame(() => {
+      el.style.opacity = '1';
+      window.scrollTo(0, 0);
+    });
+  }
+
   function snapTopOnIOS() {
     window.scrollTo(0, 0);
     setTimeout(() => window.scrollTo(0, 0), 120);
     setTimeout(() => window.scrollTo(0, 0), 350);
   }
 
-  window.addEventListener('pageshow', snapTopOnIOS);
+  window.addEventListener('pageshow', () => {
+    snapTopOnIOS();
+    forceLayoutReflow();
+  });
   window.addEventListener('resize', () => {
     if (window.scrollY > 0) window.scrollTo(0, 0);
   });
@@ -775,6 +789,7 @@
     studyScreen.style.display = 'flex';
     pickNextWord();
     snapTopOnIOS();
+    forceLayoutReflow();
   }
 
   function resetProgress() {
