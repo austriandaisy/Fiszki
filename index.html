@@ -107,7 +107,7 @@
     /* Fiszka z pełną blokadą przewijania i obsługą gestów */
     .card {
       position: relative;
-      background: var(--card); border-radius: 18px; padding: 18px 22px;
+      background: var(--card); border-radius: 18px; padding: 24px 22px 18px;
       height: 100%; width: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; cursor: grab;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
@@ -131,35 +131,35 @@
     /* Etykiety akcji podczas przesuwania i klikania przycisków */
     .swipe-badge {
       position: absolute;
-      top: 14px;
-      padding: 5px 12px;
-      border-radius: 10px;
-      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 9px;
+      font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       opacity: 0;
       pointer-events: none;
-      border: 2px solid currentColor;
+      border: 1.5px solid currentColor;
       z-index: 5;
-      transition: opacity 0.14s ease;
+      white-space: nowrap;
     }
     .swipe-badge.good {
-      left: 14px;
+      top: 12px;
+      left: 12px;
       color: var(--good);
       background: rgba(34, 197, 94, 0.16);
-      transform: rotate(-8deg);
+      transform: rotate(-6deg);
     }
     .swipe-badge.bad {
-      right: 14px;
+      top: 12px;
+      right: 12px;
       color: var(--bad);
       background: rgba(239, 68, 68, 0.16);
-      transform: rotate(8deg);
+      transform: rotate(6deg);
     }
     .swipe-badge.almost {
       left: 50%;
-      top: auto;
-      bottom: 38px;
+      bottom: 36px;
       transform: translateX(-50%);
       color: var(--almost);
       background: rgba(245, 158, 11, 0.18);
@@ -366,6 +366,9 @@
     const badgeBad = document.getElementById('badge-bad');
     const badgeAlmost = document.getElementById('badge-almost');
 
+    badgeGood.style.transition = 'none';
+    badgeBad.style.transition = 'none';
+    badgeAlmost.style.transition = 'none';
     badgeGood.style.opacity = '0';
     badgeBad.style.opacity = '0';
     badgeAlmost.style.opacity = '0';
@@ -395,8 +398,12 @@
     applyChoiceGlow(choice, 1);
 
     setTimeout(() => {
+      const card = document.getElementById('flashcard');
+      card.style.transition = 'none';
       applyChoiceGlow(null, 0);
       answer(choice);
+      void card.offsetWidth;
+      card.style.transition = '';
       isAnimatingOut = false;
     }, 280);
   }
@@ -415,9 +422,12 @@
 
     function resetVisuals() {
       card.classList.remove('dragging', 'throwing');
-      card.style.transform = '';
+      card.style.transition = 'none';
+      card.style.transform = 'translate(0px, 0px) rotate(0deg)';
       card.style.opacity = '1';
       applyChoiceGlow(null, 0);
+      void card.offsetWidth;
+      card.style.transition = '';
     }
 
     function detectGesture() {
@@ -487,15 +497,17 @@
       card.style.opacity = '0';
 
       setTimeout(() => {
+        // Najpierw wyłączamy poświatę, napisy i przesunięcie bez animacji, potem podmieniamy słowo
         card.classList.remove('throwing');
         card.style.transition = 'none';
         card.style.transform = 'translate(0px, 0px) rotate(0deg)';
         card.style.opacity = '0';
+        applyChoiceGlow(null, 0);
         answer(choice);
         void card.offsetWidth;
-        card.style.transition = '';
         card.style.opacity = '1';
-        resetVisuals();
+        void card.offsetWidth;
+        card.style.transition = '';
         isAnimatingOut = false;
       }, 430);
     }
