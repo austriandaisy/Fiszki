@@ -33,7 +33,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 26px 18px 32px;
+      padding: 44px 18px 32px;
     }
     .container {
       width: 100%;
@@ -296,6 +296,7 @@
   let isRevealed = false;
   let isAnimatingOut = false;
   let suppressNextClick = false;
+  let scrollResetTimer = null;
 
   function forceLayoutReflow() {
     const el = document.querySelector('.container');
@@ -314,10 +315,22 @@
     setTimeout(() => window.scrollTo(0, 0), 350);
   }
 
+  function scheduleScrollTopFix() {
+    clearTimeout(scrollResetTimer);
+    scrollResetTimer = setTimeout(() => {
+      if (window.scrollY > 0) {
+        window.scrollTo(0, 0);
+      }
+      forceLayoutReflow();
+    }, 180);
+  }
+
   window.addEventListener('pageshow', () => {
     snapTopOnIOS();
     forceLayoutReflow();
   });
+  window.addEventListener('scroll', scheduleScrollTopFix, { passive: true });
+  window.addEventListener('touchend', scheduleScrollTopFix, { passive: true });
   window.addEventListener('resize', () => {
     if (window.scrollY > 0) window.scrollTo(0, 0);
   });
@@ -497,7 +510,6 @@
       card.style.opacity = '0';
 
       setTimeout(() => {
-        // Najpierw wyłączamy poświatę, napisy i przesunięcie bez animacji, potem podmieniamy słowo
         card.classList.remove('throwing');
         card.style.transition = 'none';
         card.style.transform = 'translate(0px, 0px) rotate(0deg)';
