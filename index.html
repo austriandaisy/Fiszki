@@ -963,6 +963,7 @@
   }
 
   function clearTicketWord() {
+    activeTicketSourceEn = '';
     const wordInput = document.getElementById('ticket-word-input');
     const noteEl = document.getElementById('ticket-current-tr');
     if (wordInput) {
@@ -1006,14 +1007,6 @@
     if (activeTicketSourceEn && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase()) {
       targetWord = activeTicketSourceEn;
       wordCorrection = enteredWord;
-    } else {
-      const matchedByVariant = ttTickets.find(item =>
-        Array.isArray(item.wordVariants) &&
-        item.wordVariants.some(v => v.toLowerCase() === enteredWord.toLowerCase())
-      );
-      if (matchedByVariant) {
-        targetWord = matchedByVariant.word;
-      }
     }
 
     const normalizedKey = targetWord.toLowerCase();
