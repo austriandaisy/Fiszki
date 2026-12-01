@@ -797,7 +797,7 @@
           type="text"
           id="ticket-translation-input"
           class="modal-input"
-          placeholder='wpisz jedno lub kilka oddzielając "/"'
+          placeholder='wpisz jedno lub kilka poprawnych tlumaczen oddzielajac "/"'
           autocomplete="off"
           required
         >
@@ -957,10 +957,12 @@
   }
 
   function parseProposedTranslations(rawText) {
-    return String(rawText || '')
-      .split(/[\/,;]+/)
+    const cleaned = String(rawText || '')
+      .split('/')
       .map(part => part.trim().replace(/^["']+|["']+$/g, '').trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .join('/');
+    return cleaned ? [cleaned] : [];
   }
 
   function submitTicketForm(event) {
