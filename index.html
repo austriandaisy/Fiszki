@@ -55,12 +55,14 @@
 
     /* Górny pasek ze zbiorczym menu w lewym górnym rogu */
     .top-menu-row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 10px;
       flex-shrink: 0;
+      z-index: 30;
     }
     .menu-toggle-btn {
       display: inline-flex;
@@ -75,12 +77,24 @@
       font-weight: 600;
       cursor: pointer;
       line-height: 1.2;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
-    .menu-toggle-btn:active,
+    .menu-toggle-btn:active {
+      transform: scale(0.97);
+    }
     .menu-toggle-btn.open {
       border-color: var(--accent);
       background: #232730;
+    }
+    .menu-chevron {
+      display: inline-block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .menu-toggle-btn.open .menu-chevron {
+      transform: rotate(180deg);
+      color: var(--text);
     }
     .menu-summary {
       font-size: 0.78rem;
@@ -90,20 +104,35 @@
       text-overflow: ellipsis;
     }
 
-    /* Rozwijane podmenu */
+    /* Pływające podmenu niezmieniające układu strony */
     .submenu-panel {
-      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: 100%;
+      display: flex;
       flex-direction: column;
       gap: 8px;
-      background: #181818;
-      border: 1px solid var(--border);
+      background: rgba(24, 24, 26, 0.98);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #38383d;
       border-radius: 16px;
       padding: 10px;
-      margin-bottom: 12px;
-      flex-shrink: 0;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(-8px) scale(0.985);
+      transform-origin: top left;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease;
+      z-index: 40;
     }
     .submenu-panel.open {
-      display: flex;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
     }
 
     .mode-bar {
@@ -140,6 +169,7 @@
     .stats {
       display: flex; justify-content: space-between; font-size: 0.82rem;
       color: var(--muted); margin-bottom: 10px; padding: 0 4px; flex-shrink: 0;
+      position: relative; z-index: 10;
     }
     .stats span, .stats span a {
       color: var(--muted) !important;
@@ -152,6 +182,7 @@
       position: relative;
       height: 295px;
       width: 100%;
+      z-index: 10;
     }
 
     /* Fiszka z pełną blokadą przewijania i obsługą gestów */
@@ -288,6 +319,7 @@
     .controls-3 {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
       margin-top: 14px; flex-shrink: 0;
+      position: relative; z-index: 10;
     }
     button.action-btn {
       border: none; border-radius: 12px; padding: 14px 8px; font-size: 0.92rem;
@@ -327,47 +359,48 @@
   <!-- Ekran nauki -->
   <div id="study-screen" style="display:none; flex-direction:column;">
     <!-- Zbiorcze menu w lewym górnym rogu -->
-    <div class="top-menu-row">
-      <button type="button" class="menu-toggle-btn" id="menu-toggle-btn" onclick="toggleSubmenu()">
+    <div class="top-menu-row" id="menu-container">
+      <button type="button" class="menu-toggle-btn" id="menu-toggle-btn" onclick="toggleSubmenu(event)">
         <span>☰</span>
         <span>Menu</span>
+        <span class="menu-chevron">▾</span>
       </button>
       <span class="menu-summary" id="menu-summary">Wszystkie • Inteligentny</span>
-    </div>
 
-    <!-- Rozwijane podmenu -->
-    <div class="submenu-panel" id="submenu-panel">
-      <div class="mode-bar">
-        <label class="mode-label" for="category-select">Kategoria:</label>
-        <div class="select-wrap">
-          <select class="mode-select" id="category-select" onchange="setCategory(this.value)">
-            <option value="ALL">Wszystkie</option>
-            <option value="A1/A2">A1/A2</option>
-            <option value="B1/B2">B1/B2</option>
-            <option value="C1/C2">C1/C2</option>
-            <option value="SPEC">SPEC</option>
-            <option value="MASTERED" id="option-mastered">Tylko opanowane (0)</option>
-          </select>
+      <!-- Pływające podmenu -->
+      <div class="submenu-panel" id="submenu-panel">
+        <div class="mode-bar">
+          <label class="mode-label" for="category-select">Kategoria:</label>
+          <div class="select-wrap">
+            <select class="mode-select" id="category-select" onchange="setCategory(this.value)">
+              <option value="ALL">Wszystkie</option>
+              <option value="A1/A2">A1/A2</option>
+              <option value="B1/B2">B1/B2</option>
+              <option value="C1/C2">C1/C2</option>
+              <option value="SPEC">SPEC</option>
+              <option value="MASTERED" id="option-mastered">Tylko opanowane (0)</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      <div class="mode-bar">
-        <label class="mode-label" for="mode-select">Tryb:</label>
-        <div class="select-wrap">
-          <select class="mode-select" id="mode-select" onchange="setMode(this.value)">
-            <option value="smart">Inteligentny (EN → PL, potem mieszany)</option>
-            <option value="en-pl">Tylko EN → PL</option>
-            <option value="pl-en">Tylko PL → EN</option>
-          </select>
+        <div class="mode-bar">
+          <label class="mode-label" for="mode-select">Tryb:</label>
+          <div class="select-wrap">
+            <select class="mode-select" id="mode-select" onchange="setMode(this.value)">
+              <option value="smart">Inteligentny (EN → PL, potem mieszany)</option>
+              <option value="en-pl">EN → PL</option>
+              <option value="pl-en">PL → EN</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      <div class="mode-bar">
-        <label class="mode-label" for="voice-select">Głos:</label>
-        <div class="select-wrap">
-          <select class="mode-select" id="voice-select" onchange="setVoice(this.value)">
-            <option value="AUTO">Automatyczny (najlepszy)</option>
-          </select>
+        <div class="mode-bar">
+          <label class="mode-label" for="voice-select">Głos:</label>
+          <div class="select-wrap">
+            <select class="mode-select" id="voice-select" onchange="setVoice(this.value)">
+              <option value="AUTO">Automatyczny (najlepszy)</option>
+            </select>
+          </div>
         </div>
       </div>
     </div>
@@ -433,13 +466,29 @@
   let suppressNextClick = false;
   let scrollResetTimer = null;
 
-  function toggleSubmenu() {
+  function setSubmenuOpen(open) {
     const panel = document.getElementById('submenu-panel');
     const btn = document.getElementById('menu-toggle-btn');
     if (!panel || !btn) return;
-    const isOpen = panel.classList.toggle('open');
-    btn.classList.toggle('open', isOpen);
+    panel.classList.toggle('open', open);
+    btn.classList.toggle('open', open);
   }
+
+  function toggleSubmenu(event) {
+    if (event) event.stopPropagation();
+    const panel = document.getElementById('submenu-panel');
+    if (!panel) return;
+    setSubmenuOpen(!panel.classList.contains('open'));
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    const panel = document.getElementById('submenu-panel');
+    const menuContainer = document.getElementById('menu-container');
+    if (!panel || !panel.classList.contains('open')) return;
+    if (menuContainer && !menuContainer.contains(e.target)) {
+      setSubmenuOpen(false);
+    }
+  });
 
   function updateMenuSummary() {
     const summary = document.getElementById('menu-summary');
@@ -732,6 +781,7 @@
 
   function submitChoiceWithGlowOnly(choice) {
     if (currentIndex === -1 || isAnimatingOut) return;
+    setSubmenuOpen(false);
     stopSpeech();
     isAnimatingOut = true;
     applyChoiceGlow(choice, 1);
@@ -784,6 +834,7 @@
 
     function onStart(clientX, clientY) {
       if (currentIndex === -1 || isAnimatingOut) return;
+      setSubmenuOpen(false);
       tracking = true;
       moved = false;
       suppressNextClick = false;
@@ -859,399 +910,3 @@
       if (!moved) {
         resetVisuals();
         return;
-      }
-
-      const dir = detectGesture();
-      if (dir === 'almost' && dy < -SWIPE_THRESHOLD) {
-        const targetY = Math.min(-240, dy * 1.4 - 90);
-        triggerSwipeAnswer('almost', dx * 0.25, targetY, dx * 0.015);
-        return;
-      }
-      if (dir === 'good' && dx > SWIPE_THRESHOLD) {
-        const targetX = Math.max(340, dx * 1.45 + 110);
-        triggerSwipeAnswer('good', targetX, dy * 0.4, 14);
-        return;
-      }
-      if (dir === 'bad' && dx < -SWIPE_THRESHOLD) {
-        const targetX = Math.min(-340, dx * 1.45 - 110);
-        triggerSwipeAnswer('bad', targetX, dy * 0.4, -14);
-        return;
-      }
-
-      resetVisuals();
-    }
-
-    card.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        onStart(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    card.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 1) {
-        onMove(e.touches[0].clientX, e.touches[0].clientY, e);
-      }
-    }, { passive: false });
-
-    card.addEventListener('touchend', () => onEnd(), { passive: true });
-    card.addEventListener('touchcancel', () => {
-      tracking = false;
-      card.classList.remove('dragging');
-      resetVisuals();
-    }, { passive: true });
-
-    card.addEventListener('click', () => {
-      if (suppressNextClick) {
-        suppressNextClick = false;
-        return;
-      }
-      if (currentIndex === -1 || isAnimatingOut) return;
-      toggleTranslation();
-    });
-
-    let mouseDown = false;
-    card.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      mouseDown = true;
-      onStart(e.clientX, e.clientY);
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!mouseDown) return;
-      onMove(e.clientX, e.clientY, null);
-    });
-    window.addEventListener('mouseup', () => {
-      if (!mouseDown) return;
-      mouseDown = false;
-      onEnd();
-    });
-  }
-
-  function initFromText(text) {
-    const lines = text.split(/\r?\n/);
-    words = [];
-
-    lines.forEach(line => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-
-      const firstComma = trimmed.indexOf(',');
-      if (firstComma === -1) return;
-
-      const en = trimmed.substring(0, firstComma).trim();
-      const rest = trimmed.substring(firstComma + 1).trim();
-      if (!en || !rest) return;
-
-      let rawCategory = '';
-      let pl = rest;
-
-      const secondComma = rest.indexOf(',');
-      if (secondComma > -1) {
-        rawCategory = rest.substring(0, secondComma).trim().toUpperCase();
-        pl = rest.substring(secondComma + 1).trim();
-      }
-
-      const group = mapRawCategoryToGroup(rawCategory);
-
-      if (en && pl) {
-        words.push({ en, pl, rawCategory, group, level: 0, active: false });
-      }
-    });
-
-    if (words.length === 0) {
-      alert('Plik 17Kwords.txt jest pusty lub ma zły format (wymagany: słówko,kategoria,tłumaczenie).');
-      return;
-    }
-
-    syncCategorySelect();
-    syncModeSelect();
-    updateMenuSummary();
-    fillActivePool();
-    saveData();
-    showStudyScreen();
-  }
-
-  document.getElementById('file-input').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => initFromText(event.target.result);
-    reader.readAsText(file, 'UTF-8');
-  });
-
-  function getCategoryWords(category = selectedCategory) {
-    if (category === 'ALL' || category === 'MASTERED') return words;
-    return words.filter(w => w.group === category);
-  }
-
-  function setCategory(category) {
-    stopSpeech();
-    selectedCategory = category;
-    localStorage.setItem('fiszki_category', category);
-    currentIndex = -1;
-    fillActivePool();
-    saveData();
-    syncCategorySelect();
-    syncModeSelect();
-    updateMenuSummary();
-    pickNextWord();
-  }
-
-  function syncCategorySelect() {
-    const select = document.getElementById('category-select');
-    if (!select) return;
-
-    const validValues = ['ALL', ...CATEGORY_GROUPS, 'MASTERED'];
-    if (!validValues.includes(selectedCategory)) {
-      selectedCategory = 'ALL';
-      localStorage.setItem('fiszki_category', 'ALL');
-    }
-
-    const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
-
-    select.innerHTML = '';
-    const allOpt = document.createElement('option');
-    allOpt.value = 'ALL';
-    allOpt.textContent = `Wszystkie (${words.length})`;
-    select.appendChild(allOpt);
-
-    CATEGORY_GROUPS.forEach(group => {
-      const count = words.filter(w => w.group === group).length;
-      const opt = document.createElement('option');
-      opt.value = group;
-      opt.textContent = `${group} (${count})`;
-      select.appendChild(opt);
-    });
-
-    const masteredOpt = document.createElement('option');
-    masteredOpt.value = 'MASTERED';
-    masteredOpt.id = 'option-mastered';
-    masteredOpt.textContent = `Tylko opanowane (${masteredCount})`;
-    select.appendChild(masteredOpt);
-
-    select.value = selectedCategory;
-  }
-
-  function setMode(mode) {
-    stopSpeech();
-    if (!['smart', 'en-pl', 'pl-en'].includes(mode)) return;
-    studyMode = mode;
-    localStorage.setItem('fiszki_mode', mode);
-    syncModeSelect();
-    updateMenuSummary();
-    pickNextWord();
-  }
-
-  function syncModeSelect() {
-    const select = document.getElementById('mode-select');
-    if (select) {
-      select.value = studyMode;
-    }
-  }
-
-  function fillActivePool() {
-    if (selectedCategory === 'MASTERED') return;
-
-    const candidates = [];
-    words.forEach((w, index) => {
-      const matchesCat = selectedCategory === 'ALL' || w.group === selectedCategory;
-      if (matchesCat && w.level < MASTERY_LEVEL) {
-        candidates.push(index);
-      }
-    });
-
-    let activeCount = candidates.filter(idx => words[idx].active).length;
-    const inactiveCandidates = candidates.filter(idx => !words[idx].active);
-
-    while (activeCount < ACTIVE_POOL_SIZE && inactiveCandidates.length > 0) {
-      const randPos = Math.floor(Math.random() * inactiveCandidates.length);
-      const chosenIdx = inactiveCandidates.splice(randPos, 1)[0];
-      words[chosenIdx].active = true;
-      activeCount++;
-    }
-  }
-
-  function shouldShowPolishFirst(level) {
-    if (studyMode === 'pl-en') return true;
-    if (studyMode === 'en-pl') return false;
-    if (level >= REVERSE_FROM_LEVEL) {
-      return Math.random() < 0.5;
-    }
-    return false;
-  }
-
-  function showEmptyState(title, message) {
-    stopSpeech();
-    currentIndex = -1;
-    isRevealed = true;
-    document.getElementById('card-level').innerText = `Poziom: -/${MASTERY_LEVEL}`;
-    document.getElementById('card-category').style.display = 'none';
-    document.getElementById('direction-tag').innerText = '';
-    document.getElementById('speak-btn').style.display = 'none';
-    document.getElementById('word-front').innerText = title;
-    document.getElementById('word-back').innerText = message;
-    document.getElementById('word-back').style.visibility = 'visible';
-    document.getElementById('card-hint').style.visibility = 'hidden';
-    document.getElementById('controls-answer').style.display = 'none';
-    updateStats();
-  }
-
-  function pickNextWord() {
-    fillActivePool();
-
-    if (selectedCategory === 'MASTERED') {
-      const masteredPool = words
-        .map((w, index) => ({ ...w, originalIndex: index }))
-        .filter(w => w.level >= MASTERY_LEVEL);
-
-      if (masteredPool.length === 0) {
-        showEmptyState(
-          'Brak opanowanych słówek',
-          `Kliknij lub przesuń w prawo „Umiem” przy słówkach, aby włączyć ich losową powtórkę.`
-        );
-        return;
-      }
-
-      const candidates = masteredPool.length > 1
-        ? masteredPool.filter(w => w.originalIndex !== currentIndex)
-        : masteredPool;
-
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      currentIndex = chosen.originalIndex;
-      currentReverse = shouldShowPolishFirst(words[currentIndex].level);
-      renderCard();
-      return;
-    }
-
-    const activeWords = words
-      .map((w, index) => ({ ...w, originalIndex: index }))
-      .filter(w => (selectedCategory === 'ALL' || w.group === selectedCategory) && w.active && w.level < MASTERY_LEVEL);
-
-    if (activeWords.length === 0) {
-      showEmptyState('Gratulacje!', 'Opanowałeś wszystkie słówka w tej kategorii.');
-      return;
-    }
-
-    let weightedPool = [];
-    activeWords.forEach(w => {
-      if (activeWords.length > 1 && w.originalIndex === currentIndex) return;
-
-      const weight = (MASTERY_LEVEL - w.level) + 1;
-      for (let i = 0; i < weight; i++) {
-        weightedPool.push(w.originalIndex);
-      }
-    });
-
-    currentIndex = weightedPool[Math.floor(Math.random() * weightedPool.length)];
-    currentReverse = shouldShowPolishFirst(words[currentIndex].level);
-    renderCard();
-  }
-
-  function applyRevealState() {
-    document.getElementById('word-back').style.visibility = isRevealed ? 'visible' : 'hidden';
-    document.getElementById('card-hint').innerText = isRevealed
-      ? 'Dotknij: ukryj • Przesuń: ← / ↑ / →'
-      : 'Dotknij: tłumaczenie • Przesuń: ← / ↑ / →';
-  }
-
-  function renderCard() {
-    stopSpeech();
-    const word = words[currentIndex];
-    isRevealed = false;
-
-    const frontText = currentReverse ? word.pl : word.en;
-    const backText = currentReverse ? word.en : word.pl;
-    const dirLabel = currentReverse ? 'Polski → Angielski' : 'Angielski → Polski';
-
-    document.getElementById('card-level').innerText = `Poziom znajomości: ${word.level}/${MASTERY_LEVEL}`;
-    const catBadge = document.getElementById('card-category');
-    const labelCat = word.rawCategory || word.group;
-    if (labelCat) {
-      catBadge.innerText = labelCat;
-      catBadge.style.display = 'inline-block';
-    } else {
-      catBadge.style.display = 'none';
-    }
-
-    document.getElementById('direction-tag').innerText = dirLabel;
-    document.getElementById('speak-btn').style.display = 'inline-flex';
-    document.getElementById('word-front').innerText = frontText;
-    document.getElementById('word-back').innerText = backText;
-    document.getElementById('card-hint').style.visibility = 'visible';
-    document.getElementById('controls-answer').style.display = 'grid';
-
-    applyRevealState();
-    updateStats();
-  }
-
-  function toggleTranslation() {
-    if (currentIndex === -1) return;
-    isRevealed = !isRevealed;
-    applyRevealState();
-  }
-
-  function answer(choice) {
-    if (currentIndex === -1) return;
-    const word = words[currentIndex];
-
-    if (choice === 'good') {
-      word.level = MASTERY_LEVEL;
-      word.active = false;
-    } else if (choice === 'almost') {
-      if (selectedCategory === 'MASTERED') {
-        word.level = Math.max(0, MASTERY_LEVEL - 1);
-        word.active = true;
-      } else {
-        word.level = Math.min(MASTERY_LEVEL - 1, word.level + 1);
-        word.active = true;
-      }
-    } else {
-      // 'bad' -> Nie umiem
-      word.level = 0;
-      word.active = true;
-    }
-
-    saveData();
-    syncCategorySelect();
-    syncModeSelect();
-    pickNextWord();
-  }
-
-  function updateStats() {
-    const masteredCountAll = words.filter(w => w.level >= MASTERY_LEVEL).length;
-    if (selectedCategory === 'MASTERED') {
-      document.getElementById('stat-active').innerText = `Do powtórki: ${masteredCountAll} słów`;
-      document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCountAll} / ${words.length}`;
-      return;
-    }
-
-    const categoryPool = getCategoryWords();
-    const activeCount = categoryPool.filter(w => w.active && w.level < MASTERY_LEVEL).length;
-    const masteredCount = categoryPool.filter(w => w.level >= MASTERY_LEVEL).length;
-    document.getElementById('stat-active').innerText = `W puli: ${activeCount} słów`;
-    document.getElementById('stat-mastered').innerText = `Opanowane: ${masteredCount} / ${categoryPool.length}`;
-  }
-
-  function saveData() {
-    localStorage.setItem('fiszki_db', JSON.stringify(words));
-  }
-
-  function showStudyScreen() {
-    document.getElementById('loading-screen').style.display = 'none';
-    const studyScreen = document.getElementById('study-screen');
-    studyScreen.style.display = 'flex';
-    pickNextWord();
-    snapTopOnIOS();
-    forceLayoutReflow();
-  }
-
-  function resetProgress() {
-    if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 17Kwords.txt od nowa?')) {
-      stopSpeech();
-      localStorage.removeItem('fiszki_db');
-      localStorage.removeItem('fiszki_category');
-      location.reload();
-    }
-  }
-</script>
-</body>
-</html>
