@@ -195,8 +195,8 @@
       font-weight: 700;
     }
 
-    /* Okno pomocy "Jak to działa / jak grać?" */
-    .help-backdrop {
+    /* Okna modalne (pomoc + zgłoszenie tłumaczenia) */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.72);
@@ -212,15 +212,15 @@
       transition: opacity 0.2s ease, visibility 0.2s ease;
       z-index: 100;
     }
-    .help-backdrop.open {
+    .modal-backdrop.open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
     }
-    .help-modal {
+    .modal-box {
       width: 100%;
       max-width: 420px;
-      max-height: 82vh;
+      max-height: 85vh;
       overflow-y: auto;
       background: #1c1c1f;
       border: 1px solid #38383e;
@@ -231,23 +231,23 @@
       transform: translateY(10px) scale(0.98);
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .help-backdrop.open .help-modal {
+    .modal-backdrop.open .modal-box {
       transform: translateY(0) scale(1);
     }
-    .help-header {
+    .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 12px;
     }
-    .help-title {
+    .modal-title {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       color: var(--text);
     }
-    .help-close-btn {
+    .modal-close-btn {
       width: 32px;
       height: 32px;
       border-radius: 50%;
@@ -291,7 +291,7 @@
     .tag-bad { color: #fca5a5; font-weight: 700; }
     .tag-almost { color: #fcd34d; font-weight: 700; }
     .tag-good { color: #86efac; font-weight: 700; }
-    .help-ok-btn {
+    .modal-primary-btn {
       width: 100%;
       border: none;
       border-radius: 12px;
@@ -301,6 +301,110 @@
       font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    /* Formularz zgłoszenia błędu tłumaczenia */
+    .field-group {
+      margin-bottom: 12px;
+    }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .field-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #d4d4d8;
+    }
+    .clear-word-btn {
+      border: 1px solid #3c3c44;
+      background: #27272d;
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .clear-word-btn:active {
+      background: #332729;
+    }
+    .modal-input {
+      width: 100%;
+      background: #252529;
+      color: var(--text);
+      border: 1px solid #3d3d45;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .modal-input:focus {
+      border-color: var(--accent);
+    }
+    .current-tr-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .ticket-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .modal-secondary-btn {
+      border: 1px solid #3c3c44;
+      background: #26262b;
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-secondary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .ticket-preview-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #2d2d33;
+    }
+    .ticket-preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ticket-preview-pre {
+      margin: 0;
+      background: #141417;
+      border: 1px solid #2e2e36;
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: #e4e4e7;
+      max-height: 135px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ticket-status-msg {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #86efac;
+      min-height: 18px;
     }
 
     /* Pasek statystyk */
@@ -469,11 +573,36 @@
     .btn-almost { background: var(--almost); color: #111; }
     .btn-good { background: var(--good); color: #111; }
 
+    /* Przycisk zgłaszania błędu w tłumaczeniu */
+    .report-error-wrap {
+      margin-top: 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .report-error-btn {
+      width: 100%;
+      background: #1a1d24;
+      color: #cbd5e1;
+      border: 1px dashed #3a4152;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .report-error-btn:active {
+      background: #232833;
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     /* Ekran ładowania / błędu */
     .status-box { background: var(--card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); margin: auto 0; }
     .status-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
     input[type="file"] { margin-top: 12px; color: var(--muted); }
-    .footer-tools { margin-top: 42px; padding-top: 10px; font-size: 0.78rem; flex-shrink: 0; }
+    .footer-tools { margin-top: 32px; padding-top: 10px; font-size: 0.78rem; flex-shrink: 0; }
     .footer-tools button {
       background: transparent; color: var(--muted); text-decoration: underline;
       padding: 6px 8px; font-size: 0.78rem; font-weight: normal; border: none; cursor: pointer;
@@ -583,6 +712,12 @@
       <button class="action-btn btn-good" onclick="submitChoiceWithGlowOnly('good')">Umiem</button>
     </div>
 
+    <div class="report-error-wrap" id="report-error-wrap">
+      <button type="button" class="report-error-btn" onclick="openTicketModal(event)">
+        Widzisz błąd w tłumaczeniu? Zgłoś!
+      </button>
+    </div>
+
     <div class="footer-tools">
       <button onclick="resetProgress()">Resetuj postępy i przeładuj bazę</button>
     </div>
@@ -590,11 +725,11 @@
 </div>
 
 <!-- Okno instrukcji "Jak to działa / jak grać?" -->
-<div class="help-backdrop" id="help-backdrop" onclick="closeHelpModal(event)">
-  <div class="help-modal" onclick="event.stopPropagation()">
-    <div class="help-header">
-      <h3 class="help-title">Jak to działa / jak grać?</h3>
-      <button type="button" class="help-close-btn" onclick="closeHelpModal()" aria-label="Zamknij">✕</button>
+<div class="modal-backdrop" id="help-backdrop" onclick="closeHelpModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">Jak to działa / jak grać?</h3>
+      <button type="button" class="modal-close-btn" onclick="closeHelpModal()" aria-label="Zamknij">✕</button>
     </div>
 
     <div class="help-section">
@@ -621,12 +756,79 @@
       </ul>
     </div>
 
-    <button type="button" class="help-ok-btn" onclick="closeHelpModal()">Zaczynamy!</button>
+    <button type="button" class="modal-primary-btn" onclick="closeHelpModal()">Zaczynamy!</button>
+  </div>
+</div>
+
+<!-- Okno zgłoszenia błędu tłumaczenia -> TTTranslate.txt -->
+<div class="modal-backdrop" id="ticket-backdrop" onclick="closeTicketModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">Zgłoś błąd w tłumaczeniu</h3>
+      <button type="button" class="modal-close-btn" onclick="closeTicketModal()" aria-label="Zamknij">✕</button>
+    </div>
+
+    <form id="ticket-form" onsubmit="submitTicketForm(event)">
+      <div class="field-group">
+        <div class="field-label-row">
+          <label class="field-label" for="ticket-word-input">Słowo do poprawy:</label>
+          <button type="button" class="clear-word-btn" onclick="clearTicketWord()">Usuń słowo</button>
+        </div>
+        <input
+          type="text"
+          id="ticket-word-input"
+          class="modal-input"
+          placeholder="np. INK"
+          autocomplete="off"
+          required
+        >
+        <div class="current-tr-note" id="ticket-current-tr"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="ticket-translation-input" style="display:block; margin-bottom:6px;">
+          Poprawne tłumaczenie:
+        </label>
+        <input
+          type="text"
+          id="ticket-translation-input"
+          class="modal-input"
+          placeholder='np. tusz (lub kilka po przecinku)'
+          autocomplete="off"
+          required
+        >
+      </div>
+
+      <button type="submit" class="modal-primary-btn">Dodaj ticket do TTTranslate.txt</button>
+    </form>
+
+    <div class="ticket-status-msg" id="ticket-status-msg"></div>
+
+    <div class="ticket-actions-row">
+      <button type="button" class="modal-secondary-btn" id="download-tt-btn" onclick="downloadTTTranslate()">
+        Pobierz TTTranslate.txt
+      </button>
+      <button type="button" class="modal-secondary-btn" id="copy-tt-btn" onclick="copyTTTranslate()">
+        Kopiuj zawartość
+      </button>
+    </div>
+
+    <div class="ticket-preview-box">
+      <div class="ticket-preview-header">
+        <span>Podgląd TTTranslate.txt (<span id="ticket-count">0</span> słów)</span>
+        <button type="button" class="clear-word-btn" id="clear-all-tickets-btn" onclick="clearAllTickets()">
+          Wyczyść listę
+        </button>
+      </div>
+      <pre class="ticket-preview-pre" id="ticket-preview-pre">(brak zgłoszeń)</pre>
+    </div>
   </div>
 </div>
 
 <script>
   const WORDS_FILE = '17Kwords.txt';
+  const TT_FILE_NAME = 'TTTranslate.txt';
+  const TT_STORAGE_KEY = 'fiszki_tt_tickets';
   const ACTIVE_POOL_SIZE = 15;
   const MASTERY_LEVEL = 7;
   const REVERSE_FROM_LEVEL = 3;
@@ -634,6 +836,7 @@
   const SPEECH_RATE = 0.84;
 
   let words = [];
+  let ttTickets = [];
   let selectedCategory = 'ALL';
   let studyMode = 'smart';
   let selectedVoiceUri = 'AUTO';
@@ -644,6 +847,208 @@
   let isAnimatingOut = false;
   let suppressNextClick = false;
   let scrollResetTimer = null;
+
+  function loadTickets() {
+    try {
+      const raw = localStorage.getItem(TT_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter(item => item && typeof item.word === 'string' && Array.isArray(item.translations))
+        .map(item => ({
+          word: item.word.trim(),
+          translations: item.translations.map(t => String(t).trim()).filter(Boolean)
+        }))
+        .filter(item => item.word && item.translations.length > 0);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveTickets() {
+    localStorage.setItem(TT_STORAGE_KEY, JSON.stringify(ttTickets));
+  }
+
+  function escapeQuotedValue(val) {
+    return `"${String(val).replace(/"/g, '\\"')}"`;
+  }
+
+  function formatTTTranslateContent() {
+    if (!ttTickets.length) return '';
+    return ttTickets
+      .map(entry => `${entry.word} - ${entry.translations.map(escapeQuotedValue).join(', ')}`)
+      .join('\n');
+  }
+
+  function setTicketStatusMessage(text, isError = false) {
+    const el = document.getElementById('ticket-status-msg');
+    if (!el) return;
+    el.style.color = isError ? '#fca5a5' : '#86efac';
+    el.textContent = text || '';
+  }
+
+  function renderTicketPreview() {
+    const pre = document.getElementById('ticket-preview-pre');
+    const countEl = document.getElementById('ticket-count');
+    const downloadBtn = document.getElementById('download-tt-btn');
+    const copyBtn = document.getElementById('copy-tt-btn');
+    const clearBtn = document.getElementById('clear-all-tickets-btn');
+
+    const content = formatTTTranslateContent();
+    if (countEl) countEl.textContent = String(ttTickets.length);
+    if (pre) pre.textContent = content || '(brak zgłoszeń)';
+
+    const hasAny = ttTickets.length > 0;
+    if (downloadBtn) downloadBtn.disabled = !hasAny;
+    if (copyBtn) copyBtn.disabled = !hasAny;
+    if (clearBtn) clearBtn.style.display = hasAny ? 'inline-block' : 'none';
+  }
+
+  function openTicketModal(event) {
+    if (event) event.stopPropagation();
+    setSubmenuOpen(false);
+    stopSpeech();
+    setTicketStatusMessage('');
+
+    const wordInput = document.getElementById('ticket-word-input');
+    const trInput = document.getElementById('ticket-translation-input');
+    const noteEl = document.getElementById('ticket-current-tr');
+
+    if (currentIndex !== -1 && words[currentIndex]) {
+      const w = words[currentIndex];
+      wordInput.value = w.en;
+      noteEl.textContent = `Obecne tłumaczenie w bazie: ${w.pl}`;
+    } else {
+      wordInput.value = '';
+      noteEl.textContent = '';
+    }
+
+    trInput.value = '';
+    renderTicketPreview();
+
+    const backdrop = document.getElementById('ticket-backdrop');
+    if (backdrop) {
+      backdrop.classList.add('open');
+      setTimeout(() => trInput.focus(), 80);
+    }
+  }
+
+  function closeTicketModal(event) {
+    if (event) event.stopPropagation();
+    const backdrop = document.getElementById('ticket-backdrop');
+    if (backdrop) backdrop.classList.remove('open');
+  }
+
+  function clearTicketWord() {
+    const wordInput = document.getElementById('ticket-word-input');
+    const noteEl = document.getElementById('ticket-current-tr');
+    if (wordInput) {
+      wordInput.value = '';
+      wordInput.focus();
+    }
+    if (noteEl) noteEl.textContent = '';
+  }
+
+  function parseProposedTranslations(rawText) {
+    return String(rawText || '')
+      .split(/[,;]+/)
+      .map(part => part.trim().replace(/^["']+|["']+$/g, '').trim())
+      .filter(Boolean);
+  }
+
+  function submitTicketForm(event) {
+    event.preventDefault();
+    const wordInput = document.getElementById('ticket-word-input');
+    const trInput = document.getElementById('ticket-translation-input');
+
+    const rawWord = (wordInput.value || '').trim();
+    const proposals = parseProposedTranslations(trInput.value);
+
+    if (!rawWord) {
+      setTicketStatusMessage('Wpisz słowo do poprawy.', true);
+      wordInput.focus();
+      return;
+    }
+    if (!proposals.length) {
+      setTicketStatusMessage('Wpisz poprawne tłumaczenie.', true);
+      trInput.focus();
+      return;
+    }
+
+    const normalizedKey = rawWord.toLowerCase();
+    let existing = ttTickets.find(item => item.word.toLowerCase() === normalizedKey);
+
+    if (!existing) {
+      existing = { word: rawWord, translations: [] };
+      ttTickets.push(existing);
+    }
+
+    let addedCount = 0;
+    proposals.forEach(prop => {
+      const existsTr = existing.translations.some(t => t.toLowerCase() === prop.toLowerCase());
+      if (!existsTr) {
+        existing.translations.push(prop);
+        addedCount++;
+      }
+    });
+
+    saveTickets();
+    renderTicketPreview();
+    trInput.value = '';
+
+    if (addedCount > 0) {
+      setTicketStatusMessage(`Zapisano dla "${existing.word}".`);
+    } else {
+      setTicketStatusMessage(`To tłumaczenie jest już dopisane do "${existing.word}".`);
+    }
+  }
+
+  function downloadTTTranslate() {
+    const content = formatTTTranslateContent();
+    if (!content) return;
+
+    const blob = new Blob([content + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = TT_FILE_NAME;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTicketStatusMessage(`Pobrano plik ${TT_FILE_NAME}.`);
+  }
+
+  async function copyTTTranslate() {
+    const content = formatTTTranslateContent();
+    if (!content) return;
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(content);
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = content;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      setTicketStatusMessage('Skopiowano zawartość do schowka.');
+    } catch (_) {
+      setTicketStatusMessage('Nie udało się skopiować automatycznie.', true);
+    }
+  }
+
+  function clearAllTickets() {
+    if (!ttTickets.length) return;
+    if (!confirm('Wyczyścić wszystkie zapisane zgłoszenia tłumaczeń?')) return;
+    ttTickets = [];
+    saveTickets();
+    renderTicketPreview();
+    setTicketStatusMessage('Lista zgłoszeń została wyczyszczona.');
+  }
 
   function openHelpModal(event) {
     if (event) event.stopPropagation();
@@ -673,6 +1078,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeHelpModal();
+      closeTicketModal();
       setSubmenuOpen(false);
     }
   });
@@ -895,6 +1301,8 @@
 
   window.onload = async () => {
     try {
+      ttTickets = loadTickets();
+      renderTicketPreview();
       snapTopOnIOS();
       setupCardGestures();
 
@@ -1373,6 +1781,7 @@
     document.getElementById('word-back').style.visibility = 'visible';
     document.getElementById('card-hint').style.visibility = 'hidden';
     document.getElementById('controls-answer').style.display = 'none';
+    document.getElementById('report-error-wrap').style.display = 'none';
     updateStats();
   }
 
@@ -1459,6 +1868,7 @@
     document.getElementById('word-back').innerText = backText;
     document.getElementById('card-hint').style.visibility = 'visible';
     document.getElementById('controls-answer').style.display = 'grid';
+    document.getElementById('report-error-wrap').style.display = 'block';
 
     applyRevealState();
     updateStats();
