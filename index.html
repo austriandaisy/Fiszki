@@ -621,7 +621,7 @@
       </ul>
     </div>
 
-    <button type="button" class="help-ok-btn" onclick="closeHelpModal()">Wróć do nauki</button>
+    <button type="button" class="help-ok-btn" onclick="closeHelpModal()">Zaczynamy!</button>
   </div>
 </div>
 
@@ -648,14 +648,26 @@
   function openHelpModal(event) {
     if (event) event.stopPropagation();
     setSubmenuOpen(false);
+    localStorage.setItem('fiszki_help_seen', '1');
     const backdrop = document.getElementById('help-backdrop');
     if (backdrop) backdrop.classList.add('open');
   }
 
   function closeHelpModal(event) {
     if (event) event.stopPropagation();
+    localStorage.setItem('fiszki_help_seen', '1');
     const backdrop = document.getElementById('help-backdrop');
     if (backdrop) backdrop.classList.remove('open');
+  }
+
+  function maybeShowFirstRunHelp() {
+    if (!localStorage.getItem('fiszki_help_seen')) {
+      localStorage.setItem('fiszki_help_seen', '1');
+      const backdrop = document.getElementById('help-backdrop');
+      if (backdrop) {
+        setTimeout(() => backdrop.classList.add('open'), 120);
+      }
+    }
   }
 
   document.addEventListener('keydown', (e) => {
@@ -1506,6 +1518,7 @@
     pickNextWord();
     snapTopOnIOS();
     forceLayoutReflow();
+    maybeShowFirstRunHelp();
   }
 
   function resetProgress() {
@@ -1513,6 +1526,7 @@
       stopSpeech();
       localStorage.removeItem('fiszki_db');
       localStorage.removeItem('fiszki_category');
+      localStorage.removeItem('fiszki_help_seen');
       location.reload();
     }
   }
