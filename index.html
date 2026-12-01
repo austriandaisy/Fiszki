@@ -845,7 +845,6 @@
   let words = [];
   let ttTickets = [];
   let activeTicketSourceEn = '';
-  let clearedWordByButton = false;
   let selectedCategory = 'ALL';
   let studyMode = 'smart';
   let selectedVoiceUri = 'AUTO';
@@ -865,15 +864,27 @@
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter(item => item && typeof item.word === 'string' && (Array.isArray(item.translations) || Array.isArray(item.wordVariants)))
-        .map(item => ({
-          word: item.word.trim(),
-          wordVariants: Array.isArray(item.wordVariants)
+        .map(item => {
+          const word = item.word.trim();
+          const rawVariants = Array.isArray(item.wordVariants)
             ? item.wordVariants.map(v => String(v).trim()).filter(Boolean)
-            : [],
-          translations: Array.isArray(item.translations)
+            : [];
+          const dedupedVariants = [];
+          rawVariants.forEach(v => {
+            if (v.toLowerCase() === word.toLowerCase()) return;
+            if (!dedupedVariants.some(existingV => existingV.toLowerCase() === v.toLowerCase())) {
+              dedupedVariants.push(v);
+            }
+          });
+          const translations = Array.isArray(item.translations)
             ? item.translations.map(t => String(t).trim()).filter(Boolean)
-            : []
-        }))
+            : [];
+          return {
+            word,
+            wordVariants: dedupedVariants,
+            translations
+          };
+        })
         .filter(item => item.word && (item.translations.length > 0 || item.wordVariants.length > 0));
     } catch (_) {
       return [];
@@ -935,7 +946,6 @@
     setSubmenuOpen(false);
     stopSpeech();
     setTicketStatusMessage('');
-    clearedWordByButton = false;
 
     const wordInput = document.getElementById('ticket-word-input');
     const trInput = document.getElementById('ticket-translation-input');
@@ -969,7 +979,6 @@
   }
 
   function clearTicketWord() {
-    clearedWordByButton = true;
     activeTicketSourceEn = '';
     const wordInput = document.getElementById('ticket-word-input');
     const noteEl = document.getElementById('ticket-current-tr');
@@ -1003,8 +1012,8 @@
       return;
     }
 
-    const hadSourceWord = Boolean(activeTicketSourceEn);
-    const wordWasChangedByUser = hadSourceWord && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase();
+    const hadOriginalFlashcardWord = Boolean(activeTicketSourceEn);
+    const wordWasChangedByUser = hadOriginalFlashcardWord && enteredWord.toLowerCase() !== activeTicketSourceEn.toLowerCase();
 
     if (!wordWasChangedByUser && !proposals.length) {
       setTicketStatusMessage('Wpisz poprawne tłumaczenie.', true);
@@ -1012,12 +1021,12 @@
       return;
     }
 
-    const targetWord = wordWasChangedByUser ? enteredWord : enteredWord;
-    const normalizedKey = targetWord.toLowerCase();
+    const originalWordKey = hadOriginalFlashcardWord ? activeTicketSourceEn : enteredWord;
+    const normalizedKey = originalWordKey.toLowerCase();
     let existing = ttTickets.find(item => item.word.toLowerCase() === normalizedKey);
 
     if (!existing) {
-      existing = { word: targetWord, wordVariants: [], translations: [] };
+      existing = { word: originalWordKey, wordVariants: [], translations: [] };
       ttTickets.push(existing);
     }
 
@@ -1030,7 +1039,7 @@
 
     let addedCount = 0;
 
-    if (wordWasChangedByUser) {
+    if (wordWasChangedByUser && enteredWord.toLowerCase() !== existing.word.toLowerCase()) {
       const existsVar = existing.wordVariants.some(v => v.toLowerCase() === enteredWord.toLowerCase());
       if (!existsVar) {
         existing.wordVariants.push(enteredWord);
@@ -1046,8 +1055,6 @@
       }
     });
 
-    clearedWordByButton = false;
-    activeTicketSourceEn = enteredWord;
     saveTickets();
     renderTicketPreview();
     trInput.value = '';
