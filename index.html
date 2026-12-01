@@ -430,7 +430,7 @@
           <div class="word-front" id="word-front">...</div>
           <div class="word-back" id="word-back" style="visibility:hidden;">...</div>
         </div>
-        <div class="hint" id="card-hint">Dotknij: tłumaczenie • Przesuń: ← / ↑ / →</div>
+        <div class="hint" id="card-hint">kliknij: pokaż tłumaczenie</div>
       </div>
     </div>
 
@@ -1215,8 +1215,8 @@
   function applyRevealState() {
     document.getElementById('word-back').style.visibility = isRevealed ? 'visible' : 'hidden';
     document.getElementById('card-hint').innerText = isRevealed
-      ? 'Dotknij: ukryj • Przesuń: ← / ↑ / →'
-      : 'Dotknij: tłumaczenie • Przesuń: ← / ↑ / →';
+      ? 'przesuń: ← / ↑ / →'
+      : 'kliknij: pokaż tłumaczenie';
   }
 
   function renderCard() {
