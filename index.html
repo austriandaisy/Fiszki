@@ -1284,18 +1284,22 @@
     }
 
     const masteredCount = words.filter(w => w.level >= MASTERY_LEVEL).length;
+    const allCompleted = words.length > 0 && masteredCount === words.length;
 
     select.innerHTML = '';
     const allOpt = document.createElement('option');
     allOpt.value = 'ALL';
-    allOpt.textContent = `Wszystkie (${words.length})`;
+    allOpt.textContent = `Wszystkie (${words.length})${allCompleted ? ' ✓' : ''}`;
     select.appendChild(allOpt);
 
     CATEGORY_GROUPS.forEach(group => {
-      const count = words.filter(w => w.group === group).length;
+      const groupWords = words.filter(w => w.group === group);
+      const count = groupWords.length;
+      const groupMastered = groupWords.filter(w => w.level >= MASTERY_LEVEL).length;
+      const isCompleted = count > 0 && groupMastered === count;
       const opt = document.createElement('option');
       opt.value = group;
-      opt.textContent = `${group} (${count})`;
+      opt.textContent = `${group} (${count})${isCompleted ? ' ✓' : ''}`;
       select.appendChild(opt);
     });
 
