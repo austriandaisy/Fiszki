@@ -234,7 +234,7 @@
 
   <!-- Ekran ładowania / awaryjnego wyboru pliku -->
   <div id="loading-screen" class="status-box">
-    <h3 id="loading-title">Wczytywanie 5000words.txt...</h3>
+    <h3 id="loading-title">Wczytywanie 17Kwords.txt...</h3>
     <p id="loading-msg" style="display:none;"></p>
     <div id="fallback-upload" style="display:none;">
       <input type="file" id="file-input" accept=".txt">
@@ -305,7 +305,7 @@
 </div>
 
 <script>
-  const WORDS_FILE = '5000words.txt';
+  const WORDS_FILE = '17Kwords.txt';
   const ACTIVE_POOL_SIZE = 15; // Ile słówek naraz jest w aktywnej rotacji
   const MASTERY_LEVEL = 7;     // Poziom opanowania (0..7)
   const REVERSE_FROM_LEVEL = 3;// Od jakiego poziomu w trybie "smart" pojawiają się fiszki PL -> EN
@@ -389,14 +389,14 @@
     syncCategorySelect();
     syncModeSelect();
 
-    // Automatyczne pobranie pliku 5000words.txt
+    // Automatyczne pobranie pliku 17Kwords.txt
     try {
       const response = await fetch(WORDS_FILE);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
       initFromText(text);
     } catch (err) {
-      document.getElementById('loading-title').innerText = 'Nie udało się pobrać 5000words.txt automatycznie';
+      document.getElementById('loading-title').innerText = 'Nie udało się pobrać 17Kwords.txt automatycznie';
       const msg = document.getElementById('loading-msg');
       msg.style.display = 'block';
       msg.innerHTML = 'Jeśli otwierasz plik bezpośrednio z dysku (<code>file://</code>), przeglądarka blokuje automatyczne wczytywanie plików. Uruchom przez lokalny serwer / hosting albo wskaż plik ręcznie poniżej:';
@@ -662,7 +662,7 @@
     });
 
     if (words.length === 0) {
-      alert('Plik 5000words.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie[, kategoria]).');
+      alert('Plik 17Kwords.txt jest pusty lub ma zły format (wymagany: słówko, tłumaczenie[, kategoria]).');
       return;
     }
 
@@ -937,7 +937,7 @@
   }
 
   function resetProgress() {
-    if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 5000words.txt od nowa?')) {
+    if (confirm('Na pewno chcesz wyczyścić postępy i pobrać 17Kwords.txt od nowa?')) {
       localStorage.removeItem('fiszki_db');
       localStorage.removeItem('fiszki_category');
       location.reload();
